@@ -11,9 +11,13 @@ The [9.5-second recording](assets/fieldprint.mp4) is on the left. The video on t
 ## Try it
 
 1. [Open the editor](https://eeehaule.github.io/StepLoupe/?lang=en) and select **Play demo**. Watch the box move from Sunset to Stamp to Save PNG. Choose **Open video** to bring in your own recording.
-2. Pause at an action. Click the button in the recording to magnify it. Adjust the zoom slider and check **Phone preview**.
-3. Move to the next action. Choose **Add step**, click the new target and type a caption beside its start time.
+2. Click a thumbnail to jump to that step. Drag the yellow box to move it or pull a corner to resize it. **Draw box** lets you frame an area in one drag. On a touch screen, spread two fingers to zoom in.
+3. Move the playhead to the next action. Choose **Add step**, select the target, then edit the caption in the new step. Drag a number on the timeline to change its start time.
 4. Select **Export**, set the time range and choose **Create video**. Check the result and choose **Download video**. A recent desktop Chrome or Edge works best for video export.
+
+[![Select a step, resize the yellow box and draw around the Stamp switch. The phone preview updates as you drag.](assets/editor.gif)](https://eeehaule.github.io/StepLoupe/?lang=en)
+
+[Desktop demo · 15 s](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures-en.mp4) · [Touch gestures · simulated, Chinese interface](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4)
 
 Use **Hide zoom** to compare the result with the whole window scaled down. This leaves your export unchanged. To include the words “Full view” and “Zoomed in” in your video, select **Both** and choose **Video labels**. Labels are off by default for your own files.
 

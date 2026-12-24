@@ -142,15 +142,27 @@ export function setTarget(c, ux, uy) {
   c.x = round(clamp(ux, 0, 1), 6);
   c.y = round(clamp(uy, 0, 1), 6);
 }
+export function canAddCue(p, time) {
+  const t = round(time);
+  return (
+    p.cues.length < MAX_CUES &&
+    t >= 0 &&
+    t <= p.source.duration - 0.04 &&
+    !p.cues.some((c) => Math.abs(c.t - t) < MIN_GAP - 0.0001)
+  );
+}
+// The earliest available instant after each cue is enough to test the gap.
+export function hasStepRoom(p) {
+  if (p.cues.length >= MAX_CUES) return false;
+  return p.cues.some((c, i) => {
+    const next = p.cues[i + 1];
+    const time = round(c.t + MIN_GAP);
+    return time <= p.source.duration - 0.04 && (!next || next.t - time >= MIN_GAP - 0.0001);
+  });
+}
 export function addCue(p, t, point) {
-  if (p.cues.length >= MAX_CUES) return -1;
+  if (!canAddCue(p, t)) return -1;
   t = round(t);
-  if (
-    t < 0 ||
-    t > p.source.duration - 0.04 ||
-    p.cues.some((c) => Math.abs(c.t - t) < MIN_GAP - 0.0001)
-  )
-    return -1;
   const j = activeIndex(p.cues, t);
   const prev = p.cues[j];
   const c = cue(t, prev.x, prev.y, prev.z);

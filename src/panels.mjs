@@ -198,9 +198,9 @@ export async function suggestSteps(app) {
       toast(t('noSuggestions'), false, 5500);
       return;
     }
-    const content = modal(t('found'), '<p>' + t('foundCopy') + '</p>');
+    const content = modal(t('found'), '');
     const board = element('div', 'reviewBoard'),
-      focus = reviewFocus(proposed, review.shots),
+      focus = reviewFocus(proposed, review.shots, app.p.source),
       list = element('ol', 'results');
     const reuse = element('input', '', {
       type: 'checkbox',
@@ -239,7 +239,7 @@ export async function suggestSteps(app) {
       list.append(item);
     });
     board.append(focus.host, list);
-    content.append(board);
+    content.append(focus.tools, board);
     const hasText = app.p.cues.some((c) => c.text.trim());
     if (hasText) content.append(keepLabel);
     const summary = element('p', 'note', { id: 'reviewWarning' });

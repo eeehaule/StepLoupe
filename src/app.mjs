@@ -16,6 +16,8 @@ import {
 import {
   makeProject,
   addCue,
+  canAddCue,
+  hasStepRoom,
   deleteCue,
   adjustTime,
   activeIndex,
@@ -25,13 +27,16 @@ import {
   MAX_CUES,
   MAX_MASKS,
   viewAt,
-  visibleRegion,
   setTarget,
   timecode,
   maskFrom,
   parseTime,
   themes,
 } from './model.mjs';
+import { markerSlots, dragTime } from './timeline.mjs';
+import { bindSurface, showFrame, showDrawing } from './surface.mjs';
+import { MIN_ZOOM, MAX_ZOOM } from './framing.mjs';
+import { createStrip, paintCrop } from './strip.mjs';
 import { makeRenderer, maskLayer } from './render.mjs';
 import { inspect, fail } from './media.mjs';
 import { projectFiles, exportDialog, suggestSteps, expandPreview } from './panels.mjs';
@@ -48,8 +53,10 @@ let media = null,
   dirty = false;
 let selected = 0,
   maskMode = false,
+  boxMode = false,
+  choosingTime = false,
   compare = false,
-  gesture = null,
+  markerDrag = null,
   edits = new History();
 let pendingInput = null,
   raf = 0,
@@ -58,12 +65,19 @@ const now = () => (media ? clamp(media.currentTime - meta.playbackOrigin, 0, met
 const canEdit = () => !!p && !loading;
 const bySel = (sel) => document.querySelectorAll(sel);
 const clone = () => structuredClone(p);
+const strip = createStrip($('cues'), () => p);
 const mobile = window.matchMedia('(max-width:900px)');
 function showPreview(value) {
   $('editor').classList.toggle('isPreview', value);
   $('showEdit').setAttribute('aria-pressed', String(!value));
   $('showPreview').setAttribute('aria-pressed', String(value));
-  requestAnimationFrame(resizeStage);
+  requestAnimationFrame(() => {
+    if (value) draw();
+    else {
+      resizeStage();
+      if (p) revealStep(selected);
+    }
+  });
 }
 function showChange() {
   $('undo').disabled = !edits.undoStack.length;
@@ -101,7 +115,14 @@ function restore(redo = false) {
   pause();
   const restored = redo ? edits.redo(p) : edits.undo(p);
   if (restored === p) return;
+  // When undoing a retime from its new cut, follow that same step back.
+  const followCut =
+    p.cues.length === restored.cues.length &&
+    Math.abs(now() - p.cues[selected].t) < 0.0001 &&
+    p.cues[selected].t !== restored.cues[selected].t &&
+    p.cues.every((c, i) => i === selected || c.t === restored.cues[i].t);
   p = restored;
+  if (followCut) seek(p.cues[selected].t);
   dirty = true;
   selected = activeIndex(p.cues, now());
   syncAll();
@@ -187,6 +208,8 @@ async function loadFile(source, demo = false) {
     media = next;
     meta = details;
     file = source;
+    strip.reset(file, meta);
+    boxMode = choosingTime = false;
     isDemo = demo;
     p = makeProject(meta, sampleCopy(), currentLanguage());
     selected = 0;
@@ -194,7 +217,6 @@ async function loadFile(source, demo = false) {
     maskMode = false;
     edits = new History();
     dirty = false;
-    gesture = null;
     next.addEventListener('seeked', () => {
       if (next === media) draw();
     });
@@ -220,7 +242,7 @@ async function loadFile(source, demo = false) {
     next.addEventListener('error', () => {
       if (next === media) warn('playFail');
     });
-    showPreview(isDemo && mobile.matches);
+    showPreview(false);
     resizeStage();
     syncAll();
     if (!meta.canDecode) warn('noDecode');
@@ -245,6 +267,7 @@ function togglePlay() {
     return;
   }
   if (media.ended || now() >= meta.duration - 0.01) seek(0);
+  if (choosingTime) setInsertion(false);
   media.play().catch(() => warn('playFail'));
 }
 function loop() {
@@ -295,7 +318,7 @@ function resizeStage() {
   overlay.height = Math.round(sh * dpr);
   draw();
 }
-function drawSelection(time) {
+function drawSelection(time, interpolate) {
   const { width: w, height: h } = overlay;
   if (!w || !h) return;
   const kx = w / meta.width,
@@ -307,9 +330,13 @@ function drawSelection(time) {
   ctx.scale(kx, ky);
   maskLayer(ctx, p);
   ctx.restore();
+  const target = $('focusBox');
+  const region = $('drawRect');
+  const painting = showDrawing(region, surface.active);
+  target.hidden = maskMode || p.layout === 'overview';
   if (maskMode) {
     const masks = p.masks.slice();
-    if (gesture?.kind === 'mask' && gesture.area) masks.push(gesture.area);
+    if (surface.active?.kind === 'mask' && surface.active.area) masks.push(surface.active.area);
     masks.forEach((m, i) => {
       const x = m.x * w,
         y = m.y * h;
@@ -328,59 +355,27 @@ function drawSelection(time) {
     ctx.setLineDash([]);
     return;
   }
-  if (p.layout === 'overview') return;
-  const v = viewAt(p, time);
-  const area = visibleRegion(p, v);
-  const x = area.x * kx,
-    y = area.y * ky,
-    width = area.w * kx,
-    height = area.h * ky;
-  const pad = 2 * dpr;
-  const ox = clamp(x, pad, Math.max(pad, w - width - pad)),
-    oy = clamp(y, pad, Math.max(pad, h - height - pad));
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, w, h);
-  ctx.roundRect(ox, oy, width, height, 4 * dpr);
-  ctx.fillStyle = '#08232a18';
-  ctx.fill('evenodd');
-  ctx.restore();
-  ctx.beginPath();
-  ctx.roundRect(ox, oy, width, height, 5 * dpr);
-  ctx.lineWidth = 4.7 * dpr;
-  ctx.strokeStyle = '#24332e';
-  ctx.stroke();
-  ctx.lineWidth = 2.6 * dpr;
-  ctx.strokeStyle = '#ffbe42';
-  ctx.stroke();
-  const flagY = oy >= 25 * dpr ? oy - 22 * dpr : oy + height + 2 * dpr;
-  if (flagY + 20 * dpr < h) {
-    const str = t('focusTag');
-    ctx.font = 'bold ' + 12 * dpr + 'px system-ui';
-    const fw = Math.ceil(ctx.measureText(str).width + 16 * dpr);
-    if (fw > w) return;
-    const fx = clamp(ox, 0, w - fw);
-    ctx.beginPath();
-    ctx.roundRect(fx, flagY, fw, 20 * dpr, 4 * dpr);
-    ctx.fillStyle = '#ffbf47';
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#1a291e';
-    ctx.fillText(str, fx + fw / 2, flagY + 14 * dpr);
-    ctx.textAlign = 'start';
-  }
+  if (target.hidden) return;
+  showFrame(target, p, viewAt(p, time, interpolate), !media.paused || painting);
 }
 function draw() {
   if (!media || !p) return;
   const time = now(),
     idx = activeIndex(p.cues, time);
   if (selected !== idx) select(idx);
+  // A paused drag handle must sit on the editable step, even near a cut.
+  // Playback and full previews still use the same transitions as export.
+  const phonePreview = mobile.matches && $('editor').classList.contains('isPreview');
+  const interpolate = !media.paused || !!largeRenderer || phonePreview;
   if (media.readyState >= 2) {
-    const opts = { layout: compare ? 'overview' : p.layout };
+    const opts = { layout: compare ? 'overview' : p.layout, interpolate };
+    if (mobile.matches && !phonePreview) {
+      paintCrop($('previewCrop'), media, p, viewAt(p, time, interpolate), opts.layout);
+    }
     render(media, p, time, opts);
     if (largeRenderer) largeRenderer(media, p, time, opts);
   }
-  drawSelection(time);
+  drawSelection(time, interpolate);
   for (const id of ['seek', 'seekMobile', 'lightSeek']) if ($(id)) $(id).value = String(time);
   text('time', timecode(time, true));
   text('tMobile', timecode(time, true));
@@ -396,19 +391,61 @@ function select(index) {
     rows[i].firstElementChild.setAttribute('aria-current', String(hit));
     markers[i]?.setAttribute('aria-current', String(hit));
   }
-  const v = p.cues[selected];
-  $('zoom').value = v.z;
-  text('scale', v.z.toFixed(1) + '×');
+  $('prevCue').disabled = selected === 0;
+  $('nextCue').disabled = selected === p.cues.length - 1;
+  text('count', selected + 1 + ' / ' + p.cues.length);
+  text('monitorStep', t('stepNumber').replace('{n}', selected + 1));
+  updateRange();
+  syncZoom();
+  revealStep(selected);
+}
+function updateRange() {
+  const from = p.cues[selected].t;
+  const to = p.cues[selected + 1]?.t ?? meta.duration;
+  $('activeRange').style.left = (from / meta.duration) * 100 + '%';
+  $('activeRange').style.width = ((to - from) / meta.duration) * 100 + '%';
+  arrangeMarkers();
+}
+function arrangeMarkers() {
+  if (!p || !$('ruler').offsetWidth) return;
+  const gap = p.cues.length >= 100 ? 40 : mobile.matches ? 29 : 30;
+  const width = $('ruler').clientWidth;
+  const slots = markerSlots(p.cues, selected, meta.duration, width, gap);
+  const time = now(),
+    valid = choosingTime && canAddCue(p, time);
+  $('newStep').disabled = choosingTime && !valid;
+  $('placeStep').hidden = !valid;
+  if (valid) $('placeStep').style.left = (time / meta.duration) * 100 + '%';
+  for (const [index, mark] of Array.from($('marks').children).entries()) {
+    const reserved = valid && (Math.abs(p.cues[index].t - time) / meta.duration) * width < gap;
+    mark.hidden = !slots.has(index) || reserved;
+    if ($('ticks').children[index]) $('ticks').children[index].style.left = mark.style.left;
+  }
+}
+function syncZoom() {
+  const z = p.cues[selected].z;
+  const value = z.toFixed(1) + '×';
+  $('zoom').value = z;
+  $('zoomIn').disabled = z >= MAX_ZOOM;
+  $('zoomOut').disabled = z <= MIN_ZOOM;
+  text('scale', value);
+  const power = $('cues').children[selected]?.querySelector('.x');
+  if (power) power.textContent = value;
 }
 function jump(i) {
   finishInput();
   seek(p.cues[i].t);
+  revealStep(i);
+}
+function revealStep(i) {
   const host = $('cues'),
     node = host.children[i];
   if (node) {
     const a = host.getBoundingClientRect(),
       b = node.getBoundingClientRect();
     if (b.top < a.top || b.bottom > a.bottom) host.scrollTop += b.top - a.top - 6;
+    if (b.left < a.left) host.scrollLeft += b.left - a.left - 8;
+    else if (b.right > a.right) host.scrollLeft += b.right - a.right + 8;
   }
 }
 function retime(i, time) {
@@ -427,7 +464,11 @@ function drawList() {
   p.cues.forEach((step, i) => {
     const row = element('li', 'row'),
       no = String(i + 1).padStart(2, '0');
-    const num = button(no, null, 'number', () => jump(i));
+    const num = button('', null, 'number', () => jump(i));
+    const tile = element('canvas', 'cueImage', { width: 222, height: 120 });
+    tile.dataset.index = String(i);
+    tile.setAttribute('aria-hidden', 'true');
+    num.append(element('span', 'ordinal', { textContent: no }), tile);
     label(num, t('go') + ' ' + no);
     const stamp = element('input', 'stamp', {
       type: 'text',
@@ -446,6 +487,8 @@ function drawList() {
         const mark = $('marks').children[i];
         mark.style.left = (step.t / meta.duration) * 100 + '%';
         label(mark, t('go') + ' ' + no + ' · ' + timecode(step.t, true));
+        strip.refresh(i);
+        updateRange();
       }
       stamp.value = timecode(step.t, true);
     };
@@ -460,11 +503,14 @@ function drawList() {
       type: 'text',
       value: step.text,
       placeholder: t('cuePh'),
+      enterKeyHint: 'done',
       maxLength: 96,
       autocomplete: 'off',
     });
     label(field, t('cueText') + ' ' + no);
+    let originalCaption;
     field.onfocus = () => {
+      originalCaption = step.text;
       if (selected !== i) jump(i);
       else pause();
     };
@@ -475,7 +521,13 @@ function drawList() {
     };
     field.onblur = finishInput;
     field.onkeydown = (e) => {
-      if (e.key === 'Enter' && !e.isComposing) field.blur();
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        field.value = step.text = originalCaption;
+        draw();
+        field.blur();
+      } else if (e.key === 'Enter') field.blur();
     };
     const power = element('span', 'x', { textContent: step.z.toFixed(1) + '×' });
     const remove = button('', 'trash', 'remove subtle icon', () => {
@@ -488,9 +540,14 @@ function drawList() {
     });
     label(remove, t('del') + ' ' + no);
     remove.disabled = p.cues.length < 2;
-    row.append(num, stamp, field, power, remove);
+    const pen = element('span', 'captionIcon');
+    pen.innerHTML = icon('edit');
+    row.append(num, stamp, field, pen, power, remove);
+    row.onclick = (e) => {
+      if (!e.target.closest('button,input')) jump(i);
+    };
     items.append(row);
-    const mark = button('', null, 'mark');
+    const mark = button(String(i + 1), null, 'mark');
     mark.style.left = (step.t / meta.duration) * 100 + '%';
     label(mark, t('go') + ' ' + no + ' · ' + timecode(step.t, true));
     mark.onclick = () => jump(i);
@@ -499,38 +556,92 @@ function drawList() {
   });
   $('cues').replaceChildren(items);
   $('marks').replaceChildren(markers);
-  text('count', String(p.cues.length));
+  $('ticks').replaceChildren(...p.cues.map(() => element('i')));
+  strip.mount();
   select(activeIndex(p.cues, now()));
 }
+function cancelMarker() {
+  const drag = markerDrag;
+  if (!drag) return;
+  markerDrag = null;
+  if (drag.mark.hasPointerCapture(drag.id)) drag.mark.releasePointerCapture(drag.id);
+  if (!drag.moved) return;
+  p = drag.before;
+  syncAll();
+  seek(drag.startTime);
+}
 function bindMarker(mark, i, stamp) {
-  let drag;
   mark.onpointerdown = (e) => {
-    if (e.button !== 0 || !canEdit()) return;
+    if (e.button !== 0 || !canEdit() || markerDrag || surface.active || !e.isPrimary) return;
     pause();
     finishInput();
     mark.setPointerCapture(e.pointerId);
-    drag = { start: e.clientX, before: clone() };
+    markerDrag = {
+      mark,
+      id: e.pointerId,
+      x: e.clientX,
+      startTime: now(),
+      width: $('ruler').clientWidth,
+      before: clone(),
+    };
   };
   mark.onpointermove = (e) => {
-    if (!drag || Math.abs(drag.start - e.clientX) < 3) return;
-    const r = $('ruler').getBoundingClientRect();
-    const time = round(((e.clientX - r.left) / r.width) * meta.duration, 2);
-    if (!adjustTime(p, i, time)) return;
+    const d = markerDrag;
+    if (!d || d.id !== e.pointerId || d.mark !== mark) return;
+    if (!d.moved && Math.abs(e.clientX - d.x) < 4) return;
+    d.moved = true;
+    mark.classList.add('retiming');
+    const time = dragTime(d.before, i, (e.clientX - d.x) / d.width);
+    if (time === p.cues[i].t || !adjustTime(p, i, time)) return;
     mark.style.left = (time / meta.duration) * 100 + '%';
     stamp.value = timecode(time, true);
     seek(time);
+    strip.refresh(i);
   };
-  mark.onlostpointercapture = () => {
-    if (!drag) return;
-    commit(drag.before);
-    drag = null;
+  mark.onpointerup = (e) => {
+    const d = markerDrag;
+    if (!d || d.id !== e.pointerId || d.mark !== mark) return;
+    mark.onpointermove(e);
+    markerDrag = null;
+    mark.classList.remove('retiming');
+    commit(d.before);
     label(mark, t('go') + ' ' + (i + 1) + ' · ' + stamp.value);
+    if (d.moved) jump(i);
+  };
+  mark.onpointercancel = mark.onlostpointercapture = (e) => {
+    if (markerDrag?.id === e.pointerId && markerDrag.mark === mark) cancelMarker();
   };
 }
 function syncGuidance() {
   if (!p) return;
-  text('pickHelp', t(maskMode ? 'hideStart' : mobile.matches ? 'touchPlace' : 'instruction'));
-  text('nextHint', t(maskMode ? 'maskPlace' : mobile.matches ? 'touchHint' : 'shiftHint'));
+  $('pointTool').setAttribute('aria-pressed', String(!maskMode && !boxMode));
+  $('drawTool').setAttribute('aria-pressed', String(boxMode));
+  $('stage').dataset.mode = maskMode ? 'mask' : boxMode ? 'draw' : 'move';
+  $('editor').classList.toggle('masking', maskMode);
+  $('editor').classList.toggle('boxing', boxMode);
+  $('editor').classList.toggle('inserting', choosingTime);
+  $('cancelInsert').hidden = !choosingTime;
+  arrangeMarkers();
+  $('newStep').querySelector('span').textContent = t(choosingTime ? 'confirmStep' : 'add');
+  label($('newStep'), t(choosingTime ? 'confirmStep' : 'addTip'));
+  text(
+    'pickHelp',
+    t(maskMode ? 'hideStart' : boxMode ? 'drawHint' : mobile.matches ? 'touchPlace' : 'pointHint')
+  );
+  text(
+    'nextHint',
+    t(
+      choosingTime
+        ? mobile.matches
+          ? 'selectTimeMobile'
+          : 'selectTime'
+        : maskMode
+          ? 'maskPlace'
+          : mobile.matches
+            ? 'touchHint'
+            : 'shiftHint'
+    )
+  );
   text(
     'viewHelp',
     t(
@@ -545,6 +656,7 @@ function syncGuidance() {
   $('compareTag').hidden = !compare;
   $('viewLabelsField').hidden = p.layout !== 'duo';
   $('viewLabels').value = p.viewLabels || '';
+  $('monitor').classList.toggle('noZoom', compare || p.layout === 'overview');
 }
 function syncMasks() {
   syncGuidance();
@@ -600,13 +712,6 @@ function syncAll() {
   syncMasks();
 }
 
-function position(e) {
-  const r = $('stage').getBoundingClientRect();
-  return {
-    x: clamp((e.clientX - r.left) / r.width, 0, 1),
-    y: clamp((e.clientY - r.top) / r.height, 0, 1),
-  };
-}
 function createMask(area) {
   if (!area) {
     warn('smallMask');
@@ -632,72 +737,108 @@ function updateTarget(x, y) {
   const point = p.cues[selected];
   setTarget(point, x, y);
   showTarget();
+  strip.refresh(selected);
   draw();
 }
 const stage = $('stage');
-stage.onpointerdown = (e) => {
-  if (!canEdit() || e.button !== 0 || gesture) return;
-  finishInput();
-  pause();
-  stage.focus({ preventScroll: true });
-  if (e.shiftKey && !maskMode) {
-    insertStep(position(e));
-    return;
-  }
-  stage.setPointerCapture(e.pointerId);
-  const a = position(e);
-  const view = p.cues[selected];
-  const box = visibleRegion(p, view);
-  const inside =
-    a.x * meta.width >= box.x &&
-    a.x * meta.width <= box.x + box.w &&
-    a.y * meta.height >= box.y &&
-    a.y * meta.height <= box.y + box.h;
-  gesture = {
-    kind: maskMode ? 'mask' : 'move',
-    a,
-    pointer: e.pointerId,
-    before: clone(),
-    inside,
-    origin: { x: (box.x + box.w / 2) / meta.width, y: (box.y + box.h / 2) / meta.height },
-  };
-  if (!maskMode && !inside) updateTarget(a.x, a.y);
-};
-stage.onpointermove = (e) => {
-  const g = gesture;
-  if (!g || g.pointer !== e.pointerId) return;
-  const pos = position(e),
-    dx = pos.x - g.a.x,
-    dy = pos.y - g.a.y;
-  if (g.kind === 'mask') {
-    g.area = maskFrom(g.a, pos);
+const surface = bindSurface(stage, {
+  enabled: () => canEdit() && !markerDrag,
+  start(event, point) {
+    finishInput();
+    pause();
+    stage.focus({ preventScroll: true });
+    if ((event.shiftKey || choosingTime) && !maskMode) {
+      if (choosingTime && !canAddCue(p, now())) {
+        $('seek').focus({ preventScroll: true });
+        return null;
+      }
+      setInsertion(false);
+      insertStep(point);
+      return null;
+    }
+    return {
+      mode: maskMode ? 'mask' : boxMode ? 'draw' : 'move',
+      project: p,
+      cue: p.cues[selected],
+      before: clone(),
+      compare,
+    };
+  },
+  update(drag) {
+    if (drag.kind !== 'mask') {
+      showTarget();
+      syncZoom();
+      strip.refresh(selected);
+    }
     draw();
+  },
+  cancel(drag) {
+    p = drag.before;
+    compare = drag.compare;
+    syncAll();
+  },
+  finish(drag) {
+    if (drag.kind === 'mask') {
+      createMask(drag.area);
+      return;
+    }
+    if (!drag.moved && drag.kind === 'draw') {
+      toast(t('drawHint'));
+      return;
+    }
+    if (drag.kind === 'draw') boxMode = false;
+    commit(drag.before);
+    if (drag.before.layout !== p.layout) syncAll();
+    else if (drag.kind === 'draw') syncMasks();
+  },
+});
+function setTool(tool) {
+  surface.cancel();
+  pause();
+  finishInput();
+  choosingTime = false;
+  maskMode = tool === 'mask';
+  boxMode = tool === 'draw';
+  syncMasks();
+}
+function setInsertion(active) {
+  choosingTime = active;
+  syncGuidance();
+  if (active) $('seek').focus({ preventScroll: true });
+}
+function startStep() {
+  if (!canEdit() || surface.active) return;
+  setTool('move');
+  if (canAddCue(p, now()) || p.cues.length >= MAX_CUES) insertStep();
+  else if (!hasStepRoom(p)) warn('noRoom');
+  else setInsertion(true);
+}
+function resizeZoom(value) {
+  if (!canEdit() || surface.active) return;
+  pause();
+  const c = p.cues[selected];
+  c.z = clamp(round(value, 1), MIN_ZOOM, MAX_ZOOM);
+  const changed = p.layout === 'overview';
+  showTarget();
+  if (changed) syncAll();
+  else {
+    syncZoom();
+    strip.refresh(selected);
+    draw();
+  }
+}
+function nudgeZoom(step) {
+  if (!canEdit() || surface.active || maskMode) return;
+  modify(() => resizeZoom(p.cues[selected].z + step));
+}
+stage.onkeydown = (e) => {
+  if (!canEdit() || maskMode || surface.active || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (['+', '=', '-'].includes(e.key)) {
+    e.preventDefault();
+    nudgeZoom(e.key === '-' ? -0.1 : 0.1);
     return;
   }
-  if (!g.moved && Math.abs(dx) + Math.abs(dy) < 0.003) return;
-  g.moved = true;
-  updateTarget(g.inside ? g.origin.x + dx : pos.x, g.inside ? g.origin.y + dy : pos.y);
-};
-stage.onlostpointercapture = (e) => {
-  if (!gesture || gesture.pointer !== e.pointerId) return;
-  const g = gesture;
-  gesture = null;
-  if (g.kind === 'mask') createMask(g.area);
-  else {
-    if (!g.moved) updateTarget(g.a.x, g.a.y);
-    commit(g.before);
-    if (g.before.layout !== p.layout) syncAll();
-  }
-};
-stage.onpointercancel = () => {
-  if (gesture) {
-    p = gesture.before;
-    gesture = null;
-    syncAll();
-  }
-};
-stage.onkeydown = (e) => {
-  if (!canEdit() || !e.key.startsWith('Arrow') || maskMode) return;
+  if (!e.key.startsWith('Arrow')) return;
   e.preventDefault();
   pause();
   const c = p.cues[selected],
@@ -724,7 +865,30 @@ function insertStep(point) {
   toast(t('added'));
 }
 function keydown(e) {
-  if (e.defaultPrevented || $('panel').open || !canEdit() || e.isComposing || gesture) return;
+  if (e.key === 'Escape' && !$('panel').open && !e.isComposing && !e.defaultPrevented) {
+    if (markerDrag) {
+      cancelMarker();
+      return;
+    }
+    if (surface.active) {
+      surface.cancel();
+      return;
+    }
+    if (choosingTime || (boxMode && !e.target.closest('input'))) {
+      e.preventDefault();
+      setTool('move');
+      return;
+    }
+  }
+  if (
+    e.defaultPrevented ||
+    $('panel').open ||
+    !canEdit() ||
+    e.isComposing ||
+    surface.active ||
+    markerDrag
+  )
+    return;
   if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
   const key = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
@@ -741,7 +905,7 @@ function keydown(e) {
   }
   if (key === 'k') {
     e.preventDefault();
-    insertStep();
+    startStep();
   }
   if (key === 'escape' && maskMode) {
     maskMode = false;
@@ -776,7 +940,7 @@ function api() {
       const before = clone();
       p = other;
       compare = false;
-      maskMode = false;
+      maskMode = boxMode = choosingTime = false;
       commit(before);
       syncAll();
       jump(0);
@@ -799,6 +963,7 @@ function start() {
   applyStrings();
   document.addEventListener('keydown', keydown);
   new ResizeObserver(resizeStage).observe($('board'));
+  new ResizeObserver(arrangeMarkers).observe($('ruler'));
   on('locale', () => {
     if (loading) return;
     finishInput();
@@ -837,17 +1002,59 @@ function start() {
   on('showEdit', () => showPreview(false));
   on('showPreview', () => showPreview(true));
   for (const id of ['play', 'playMobile', 'screen']) on(id, togglePlay);
-  for (const id of ['seek', 'seekMobile'])
+  for (const id of ['seek', 'seekMobile']) {
     $(id).oninput = (e) => {
       if (canEdit()) seek(Number(e.target.value));
     };
+    $(id).onkeydown = (e) => {
+      if (!canEdit()) return;
+      if (e.key === 'Enter' && choosingTime && canAddCue(p, now())) {
+        e.preventDefault();
+        startStep();
+        return;
+      }
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const direction = e.key === 'ArrowLeft' ? -1 : 1;
+      seek(round(now() + direction * (e.shiftKey ? 0.01 : 0.1)));
+    };
+  }
   on('mute', () => {
     if (media) {
       media.muted = !media.muted;
       playerButtons();
     }
   });
-  on('newStep', () => insertStep());
+  on('newStep', startStep);
+  on('placeStep', () => {
+    if (choosingTime && canAddCue(p, now())) {
+      startStep();
+      $('cues').children[selected]?.firstElementChild.focus({ preventScroll: true });
+    }
+  });
+  on('cancelInsert', () => {
+    setInsertion(false);
+    $('newStep').focus();
+  });
+  on('pointTool', () => {
+    if (canEdit()) setTool('move');
+  });
+  on('drawTool', () => {
+    if (canEdit()) setTool(boxMode ? 'move' : 'draw');
+  });
+  on('monitor', () => {
+    showPreview(true);
+    $('showPreview').focus({ preventScroll: true });
+    $('smallTabs').scrollIntoView({ block: 'nearest' });
+  });
+  on('prevCue', () => {
+    if (canEdit() && selected > 0) jump(selected - 1);
+  });
+  on('nextCue', () => {
+    if (canEdit() && selected < p.cues.length - 1) jump(selected + 1);
+  });
+  on('zoomIn', () => nudgeZoom(0.1));
+  on('zoomOut', () => nudgeZoom(-0.1));
   on('undo', () => restore());
   on('redo', () => restore(true));
   on('project', action(projectFiles));
@@ -864,8 +1071,7 @@ function start() {
   on(
     'mask',
     action(() => {
-      maskMode = !maskMode;
-      syncMasks();
+      setTool(maskMode ? 'move' : 'mask');
     })
   );
   on('maskDone', () => {
@@ -883,14 +1089,10 @@ function start() {
     createMask(maskFrom({ x, y }, { x: x + w, y: y + h }));
   });
   $('zoom').oninput = (e) => {
-    if (!canEdit()) return;
+    if (!canEdit() || maskMode || surface.active) return;
     pause();
     startInput('zoom');
-    const c = p.cues[selected];
-    c.z = Number(e.target.value);
-    text('scale', c.z.toFixed(1) + '×');
-    $('cues').children[selected].querySelector('.x').textContent = c.z.toFixed(1) + '×';
-    draw();
+    resizeZoom(Number(e.target.value));
   };
   $('zoom').onchange = finishInput;
   $('zoom').onblur = finishInput;
@@ -957,6 +1159,8 @@ function start() {
     }
     loadFile(e.dataTransfer.files[0]);
   });
+  window.addEventListener('blur', surface.cancel);
+  window.addEventListener('blur', cancelMarker);
   window.addEventListener('beforeunload', (e) => {
     if (dirty || pendingInput) {
       e.preventDefault();

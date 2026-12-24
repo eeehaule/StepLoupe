@@ -11,9 +11,13 @@
 ## 先试一次
 
 1. [打开编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，点「播放示例」。留意「日落」「印章」和「保存海报」三个位置。想剪自己的视频，点「打开录屏」。
-2. 暂停在一次操作上，点原录屏中想放大的地方。电脑上看右边的竖屏预览，手机上点「竖屏预览」。拖动滑块调整放大倍数。
-3. 把进度条拖到下个操作，点「添加步骤」，再点新的位置。在开始时间旁写上给观众看的字幕。
+2. 点「印章」缩略图跳到第 2 步。拖黄框换位置，拉四角调大小，也可以点「框选」重新画一个框。手机上用双指缩放，在录屏下方看效果。
+3. 把进度条拖到下个操作，点「添加步骤」，选好位置，在新步骤里写字幕。拖动时间轴上的编号就能改开始时间。
 4. 点「导出」，选好时间范围，点「生成视频」。检查成片后点「下载视频」。建议用新版桌面 Chrome 或 Edge 导出。
+
+[![选中第 2 步，拉动黄框的角，再框选印章开关。右边的竖屏预览跟着变化。](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh)
+
+[电脑操作 · 15 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures.mp4) · [手机触控模拟 · 15 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4)
 
 点「隐藏放大」可以临时看看只保留整幅画面时的效果，不会改变导出结果。想让成片带上「原录屏」「框内放大」这两行字，在「上下对照」里设置「画面标注」。自己的录屏默认不加这两行字。
 

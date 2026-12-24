@@ -90,120 +90,161 @@
           <i data-icon="phone"></i><span data-i="preview"></span>
         </button>
       </div>
-      <section class="source card" data-aria="source">
-        <div class="toolhead">
-          <div class="source-name">
-            <i data-icon="video"></i>
-            <h2 data-i="source"></h2>
-            <span class="demo" id="demo" data-i="example"></span>
-            <span id="filename">Fieldprint.mp4</span>
+      <div class="workspace">
+        <section class="source card" data-aria="source">
+          <div class="toolhead">
+            <div class="source-name">
+              <i data-icon="video"></i>
+              <h2 data-i="source"></h2>
+              <span class="demo" id="demo" data-i="example"></span>
+              <span id="filename">Fieldprint.mp4</span>
+            </div>
+            <div class="tools">
+              <div class="modeSwitch" role="group" data-aria="framing">
+                <button id="pointTool" class="subtle" data-hint="pointHint" aria-pressed="true">
+                  <i data-icon="pointer"></i><span data-i="pointTool"></span>
+                </button>
+                <button id="drawTool" class="subtle" data-hint="drawHint" aria-pressed="false">
+                  <i data-icon="rect"></i><span data-i="drawTool"></span>
+                </button>
+              </div>
+              <button id="mask" class="subtle" data-hint="maskTip" aria-pressed="false">
+                <i data-icon="mask"></i><span data-i="mask"></span><span id="maskCount"></span>
+              </button>
+              <button id="find" class="subtle accent" data-hint="suggestTip">
+                <i data-icon="focus"></i><span data-i="suggest"></span>
+              </button>
+            </div>
           </div>
-          <div class="tools">
-            <button id="mask" class="subtle" data-hint="maskTip" aria-pressed="false">
-              <i data-icon="mask"></i><span data-i="mask"></span><span id="maskCount"></span>
-            </button>
-            <button id="find" class="subtle accent" data-hint="suggestTip">
-              <i data-icon="focus"></i><span data-i="suggest"></span>
-            </button>
+          <div class="guideLine" id="instruction">
+            <i data-icon="pointer"></i><span id="pickHelp"></span>
           </div>
-        </div>
-        <div class="guideLine" id="instruction">
-          <i data-icon="pointer"></i><span id="pickHelp"></span>
-        </div>
-        <div id="board">
-          <div id="stage" tabindex="0" role="group" data-aria="stage">
-            <div id="holder"></div>
-            <canvas id="overlay" aria-hidden="true"></canvas>
+          <div id="board">
+            <div id="stage" tabindex="0" role="group" data-aria="stage" aria-describedby="pickHelp">
+              <div id="holder"></div>
+              <canvas id="overlay" aria-hidden="true"></canvas>
+              <div id="focusBox" class="frameBox" aria-hidden="true" hidden>
+                <span class="grip nw" data-corner="nw"></span>
+                <span class="grip ne" data-corner="ne"></span>
+                <span class="grip sw" data-corner="sw"></span>
+                <span class="grip se" data-corner="se"></span>
+                <span class="gripLabel"><i data-icon="move"></i><span id="boxScale"></span></span>
+              </div>
+              <div id="drawRect" class="drawing" aria-hidden="true" hidden></div>
+            </div>
+            <div id="loading" role="status">
+              <span class="spinner"></span><span data-i="loading"></span>
+            </div>
+            <div id="startBlank" hidden>
+              <p data-i="noSample"></p>
+              <button class="btn" id="tryOpen" data-i="open"></button>
+            </div>
           </div>
-          <div id="loading" role="status">
-            <span class="spinner"></span><span data-i="loading"></span>
+          <div id="maskTools" hidden>
+            <p data-i="maskHelp"></p>
+            <div class="maskFields">
+              <label>X %<input type="number" min="0" max="99" id="mx" value="12" /></label>
+              <label>Y %<input type="number" min="0" max="99" id="my" value="15" /></label>
+              <label
+                ><span data-i="wide"></span> %<input
+                  type="number"
+                  min="1"
+                  max="100"
+                  id="mw"
+                  value="25"
+              /></label>
+              <label
+                ><span data-i="high"></span> %<input
+                  type="number"
+                  min="1"
+                  max="100"
+                  id="mh"
+                  value="10"
+              /></label>
+              <button class="btn" id="addMask" data-i="applyBox"></button
+              ><button id="maskDone" class="btn primary" data-i="done"></button>
+            </div>
+            <div id="maskList"></div>
           </div>
-          <div id="startBlank" hidden>
-            <p data-i="noSample"></p>
-            <button class="btn" id="tryOpen" data-i="open"></button>
-          </div>
-        </div>
-        <div id="maskTools" hidden>
-          <p data-i="maskHelp"></p>
-          <div class="maskFields">
-            <label>X %<input type="number" min="0" max="99" id="mx" value="12" /></label>
-            <label>Y %<input type="number" min="0" max="99" id="my" value="15" /></label>
-            <label
-              ><span data-i="wide"></span> %<input
-                type="number"
-                min="1"
-                max="100"
-                id="mw"
-                value="25"
-            /></label>
-            <label
-              ><span data-i="high"></span> %<input
-                type="number"
-                min="1"
-                max="100"
-                id="mh"
-                value="10"
-            /></label>
-            <button class="btn" id="addMask" data-i="applyBox"></button
-            ><button id="maskDone" class="btn primary" data-i="done"></button>
-          </div>
-          <div id="maskList"></div>
-        </div>
-        <div class="scrub">
-          <button id="play" class="play icon" data-hint="play"><i data-icon="play"></i></button>
-          <span class="clock" id="time">00:00.00</span>
-          <div id="ruler">
-            <div class="track"><div id="progress"></div></div>
-            <input
-              id="seek"
-              type="range"
-              min="0"
-              max="9.5"
-              value="0"
-              step="0.001"
-              data-aria="seek"
-            />
-            <div id="marks"></div>
-          </div>
-          <span class="clock total" id="duration">00:09.50</span>
-          <button id="mute" class="subtle icon" data-hint="mute"><i data-icon="mute"></i></button>
-        </div>
-        <div class="sourcefoot">
-          <span class="hint" id="nextHint"></span>
-          <div class="tools">
-            <button class="icon subtle" id="undo" data-hint="undo" disabled>
-              <i data-icon="undo"></i>
-            </button>
-            <button class="icon subtle" id="redo" data-hint="redo" disabled>
-              <i data-icon="redo"></i>
-            </button>
-            <span class="sep"></span>
-            <button id="project" class="subtle" data-hint="project">
-              <i data-icon="save"></i><span data-i="project"></span>
-            </button>
-          </div>
-        </div>
-      </section>
-      <section class="steps card" data-aria="stepTitle">
-        <div class="stepsBar">
-          <h2><span data-i="stepTitle"></span> <span id="count" class="count"></span></h2>
-          <label for="zoom" class="zoom"
-            ><i data-icon="zoom"></i><span data-i="zoom"></span
-            ><input id="zoom" type="range" min="1.1" max="9" step="0.1" data-aria="zoom" /><output
-              id="scale"
-              for="zoom"
-              >4×</output
-            ></label
-          >
-          <button id="newStep" class="btn tiny" data-hint="addTip">
-            <i data-icon="add"></i><span data-i="add"></span>
+          <button id="monitor" data-hint="preview">
+            <span class="monitorHeading"
+              ><i data-icon="zoom"></i><span id="monitorStep"></span
+            ></span>
+            <canvas id="previewCrop" width="420" height="228" aria-hidden="true"></canvas>
+            <span class="goFull"><i data-icon="phone"></i><i data-icon="next"></i></span>
           </button>
-        </div>
-        <div class="columnNames" aria-hidden="true">
-          <span data-i="at"></span><span data-i="cueText"></span>
-        </div>
-        <ol id="cues"></ol>
-      </section>
+          <div class="sourcefoot">
+            <div class="zoom">
+              <label for="zoom" data-i="zoom"></label>
+              <button id="zoomOut" class="icon subtle" data-hint="zoomOut">
+                <i data-icon="minus"></i>
+              </button>
+              <input id="zoom" type="range" min="1.1" max="9" step="0.1" data-aria="zoom" />
+              <button id="zoomIn" class="icon subtle" data-hint="zoomIn">
+                <i data-icon="add"></i>
+              </button>
+              <output id="scale" for="zoom">4×</output>
+            </div>
+            <div class="tools">
+              <button class="icon subtle" id="undo" data-hint="undo" disabled>
+                <i data-icon="undo"></i>
+              </button>
+              <button class="icon subtle" id="redo" data-hint="redo" disabled>
+                <i data-icon="redo"></i>
+              </button>
+              <span class="sep"></span>
+              <button id="project" class="subtle" data-hint="project">
+                <i data-icon="save"></i><span data-i="project"></span>
+              </button>
+            </div>
+          </div>
+          <div class="scrub">
+            <button id="play" class="play icon" data-hint="play"><i data-icon="play"></i></button>
+            <span class="clock" id="time">00:00.00</span>
+            <div id="ruler">
+              <div class="track">
+                <div id="progress"></div>
+                <div id="activeRange"></div>
+                <div id="ticks" aria-hidden="true"></div>
+              </div>
+              <input
+                id="seek"
+                type="range"
+                min="0"
+                max="9.5"
+                value="0"
+                step="0.001"
+                data-aria="seek"
+              />
+              <div id="marks"></div>
+              <button id="placeStep" data-hint="confirmStep" hidden><i data-icon="add"></i></button>
+            </div>
+            <span class="clock total" id="duration">00:09.50</span>
+            <button id="mute" class="subtle icon" data-hint="mute"><i data-icon="mute"></i></button>
+          </div>
+        </section>
+        <section class="steps card" data-aria="stepTitle">
+          <div class="stepsBar">
+            <h2><span data-i="stepTitle"></span> <span id="count" class="count"></span></h2>
+            <div class="stepNav">
+              <button id="prevCue" class="icon subtle" data-hint="prevCue">
+                <i data-icon="prev"></i>
+              </button>
+              <button id="nextCue" class="icon subtle" data-hint="nextCue">
+                <i data-icon="next"></i>
+              </button>
+            </div>
+            <span class="hint" id="nextHint" role="status"></span>
+            <button id="cancelInsert" class="subtle icon" data-hint="cancel" hidden>
+              <i data-icon="close"></i>
+            </button>
+            <button id="newStep" class="btn tiny" data-hint="addTip" aria-describedby="nextHint">
+              <i data-icon="add"></i><span data-i="add"></span>
+            </button>
+          </div>
+          <ol id="cues" data-aria="stepTitle"></ol>
+        </section>
+      </div>
       <section class="output card" data-aria="preview">
         <div class="toolhead">
           <h2>
@@ -221,7 +262,7 @@
         </div>
         <div class="guideLine" id="viewHelp" aria-live="polite"></div>
         <div class="mat">
-          <button id="screen" data-hint="play" class="portrait">
+          <button id="screen" data-hint="play" class="portrait" aria-describedby="viewHelp">
             <canvas width="720" height="1280" id="output" aria-hidden="true"></canvas>
           </button>
           <span id="compareTag" hidden data-i="compareActive"></span>
