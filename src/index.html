@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f4f6f7" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>StepLoupe — Turn screen recordings into vertical tutorials</title>
+    <meta
+      name="description"
+      content="Keep the whole screen and magnify the action. Reframe a local screen recording for phones. No signup, no server uploads, no watermark."
+    />
+    <meta property="og:title" content="StepLoupe · Show where to click" />
+    <meta
+      property="og:description"
+      content="A desktop overview and a linked close-up in one vertical tutorial. Edit offline in your browser."
+    />
+    <meta property="og:image" content="https://eeehaule.github.io/StepLoupe/social.png" />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%2307534a'/%3E%3Crect x='6' y='7' width='20' height='14' rx='2' stroke='white' fill='none' stroke-width='2.5'/%3E%3Crect x='13' y='16' width='17' height='13' rx='3' fill='%23ffbf47'/%3E%3C/svg%3E"
+    />
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrapper topIn">
+        <h1>
+          <svg aria-hidden="true" viewBox="0 0 36 36">
+            <rect width="36" height="36" rx="10" fill="#07534a" />
+            <rect
+              x="6"
+              y="7"
+              width="20"
+              height="14"
+              rx="2.5"
+              stroke="white"
+              fill="none"
+              stroke-width="2.5"
+            />
+            <rect x="13" y="16" width="17" height="13" rx="3" fill="#ffbf47" />
+            <path d="m19 19 6 3.5-6 3.5z" fill="#16362f" /></svg
+          >StepLoupe
+        </h1>
+        <span class="purpose" data-i="purpose"></span>
+        <span class="local" data-hint="privacy"
+          ><i data-icon="shield"></i><span data-i="local"></span
+        ></span>
+        <nav data-aria="actions">
+          <a
+            class="gh subtle"
+            href="https://github.com/eeehaule/StepLoupe"
+            target="_blank"
+            rel="noreferrer"
+            data-hint="repo"
+            ><i data-icon="git"></i><span>GitHub</span></a
+          >
+          <button class="subtle" id="locale" data-hint="changeLanguage">中文</button>
+          <button id="help" class="icon subtle" data-hint="guide"><i data-icon="help"></i></button>
+          <span class="sep"></span>
+          <button class="btn" id="open" data-hint="open">
+            <i data-icon="folder"></i><span data-i="open"></span>
+          </button>
+          <button class="btn primary" id="export" data-hint="export">
+            <i data-icon="export"></i><span data-i="export"></span>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrapper" id="editor">
+      <div id="smallTabs" class="switch" role="group" data-aria="workspace">
+        <button id="showEdit" aria-pressed="true">
+          <i data-icon="video"></i><span data-i="edit"></span>
+        </button>
+        <button id="showPreview" aria-pressed="false">
+          <i data-icon="phone"></i><span data-i="preview"></span>
+        </button>
+      </div>
+      <section class="source card" data-aria="source">
+        <div class="toolhead">
+          <div class="source-name">
+            <i data-icon="video"></i>
+            <h2 id="filename">Fieldprint.mp4</h2>
+            <span class="demo" id="demo" data-i="example"></span>
+          </div>
+          <div class="tools">
+            <button id="mask" class="subtle" data-hint="maskTip" aria-pressed="false">
+              <i data-icon="mask"></i><span data-i="mask"></span><span id="maskCount"></span>
+            </button>
+            <button id="find" class="subtle accent" data-hint="suggestTip">
+              <i data-icon="focus"></i><span data-i="suggest"></span>
+            </button>
+          </div>
+        </div>
+        <div id="board">
+          <div id="stage" tabindex="0" role="group" data-aria="stage">
+            <div id="holder"></div>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+          </div>
+          <div id="loading" role="status">
+            <span class="spinner"></span><span data-i="loading"></span>
+          </div>
+          <div id="startBlank" hidden>
+            <p data-i="noSample"></p>
+            <button class="btn" id="tryOpen" data-i="open"></button>
+          </div>
+        </div>
+        <div id="maskTools" hidden>
+          <p data-i="maskHelp"></p>
+          <div class="maskFields">
+            <label>X %<input type="number" min="0" max="99" id="mx" value="12" /></label>
+            <label>Y %<input type="number" min="0" max="99" id="my" value="15" /></label>
+            <label
+              ><span data-i="wide"></span> %<input type="number" min="1" max="100" id="mw" value="25"
+            /></label>
+            <label
+              ><span data-i="high"></span> %<input type="number" min="1" max="100" id="mh" value="10"
+            /></label>
+            <button class="btn" id="addMask" data-i="applyBox"></button
+            ><button id="maskDone" class="btn primary" data-i="done"></button>
+          </div>
+          <div id="maskList"></div>
+        </div>
+        <div class="scrub">
+          <button id="play" class="play icon" data-hint="play"><i data-icon="play"></i></button>
+          <span class="clock" id="time">00:00.00</span>
+          <div id="ruler">
+            <div class="track"><div id="progress"></div></div>
+            <input id="seek" type="range" min="0" max="9.5" value="0" step="0.001" data-aria="seek" />
+            <div id="marks"></div>
+          </div>
+          <span class="clock total" id="duration">00:09.50</span>
+          <button id="mute" class="subtle icon" data-hint="mute"><i data-icon="mute"></i></button>
+        </div>
+        <div class="sourcefoot">
+          <span class="hint" id="instruction"
+            ><i data-icon="pointer"></i><span data-i="instruction"></span
+          ></span>
+          <div class="tools">
+            <button class="icon subtle" id="undo" data-hint="undo" disabled>
+              <i data-icon="undo"></i>
+            </button>
+            <button class="icon subtle" id="redo" data-hint="redo" disabled>
+              <i data-icon="redo"></i>
+            </button>
+            <span class="sep"></span>
+            <button id="project" class="subtle" data-hint="project">
+              <i data-icon="save"></i><span data-i="project"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="steps card" data-aria="stepTitle">
+        <div class="stepsBar">
+          <h2><span data-i="stepTitle"></span> <span id="count" class="count"></span></h2>
+          <label for="zoom" class="zoom"
+            ><i data-icon="zoom"></i><span data-i="zoom"></span
+            ><input id="zoom" type="range" min="1.1" max="9" step="0.1" data-aria="zoom" /><output
+              id="scale"
+              for="zoom"
+              >4×</output
+            ></label
+          >
+          <button id="newStep" class="btn tiny" data-hint="addTip">
+            <i data-icon="add"></i><span data-i="add"></span>
+          </button>
+        </div>
+        <ol id="cues"></ol>
+      </section>
+      <section class="output card" data-aria="preview">
+        <div class="toolhead">
+          <h2>
+            <i data-icon="phone"></i><span data-i="preview"></span> <span class="ratio">9:16</span>
+          </h2>
+          <div class="tools">
+            <button class="subtle" id="compare" aria-pressed="false" data-hint="compareTip">
+              <i data-icon="compare"></i><span data-i="compare"></span>
+            </button>
+            <button id="expand" class="subtle icon" data-hint="expand">
+              <i data-icon="expand"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mat">
+          <button id="screen" data-hint="play" class="portrait">
+            <canvas width="720" height="1280" id="output" aria-hidden="true"></canvas>
+          </button>
+          <span id="compareTag" hidden data-i="compareActive"></span>
+        </div>
+        <div id="mobilePlayer">
+          <button class="play icon" id="playMobile" data-hint="play"></button
+          ><input
+            id="seekMobile"
+            type="range"
+            min="0"
+            max="9.5"
+            step=".001"
+            value="0"
+            data-aria="seek"
+          /><span id="tMobile" class="clock"></span>
+        </div>
+        <div class="settings">
+          <div class="switch" role="group" data-aria="layout">
+            <button data-layout="duo" aria-pressed="true">
+              <i data-icon="duo"></i><span data-i="duo"></span>
+            </button>
+            <button data-layout="detail" aria-pressed="false">
+              <i data-icon="detail"></i><span data-i="detail"></span>
+            </button>
+            <button data-layout="overview" aria-pressed="false">
+              <i data-icon="overview"></i><span data-i="overview"></span>
+            </button>
+          </div>
+          <label class="field" for="title"
+            ><span data-i="title"></span
+            ><input id="title" type="text" autocomplete="off" maxlength="60" data-ph="titlePh"
+          /></label>
+          <div class="field">
+            <span data-i="theme"></span>
+            <div class="colors" role="group" data-aria="theme">
+              <button data-color="night" data-hint="night"></button
+              ><button data-color="paper" data-hint="paper"></button>
+              <button data-color="sea" data-hint="sea"></button
+              ><button data-color="rose" data-hint="rose"></button>
+            </div>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="smooth" /><span data-i="smooth"></span></label
+            ><label><input type="checkbox" id="captions" /><span data-i="captions"></span></label>
+          </div>
+        </div>
+      </section>
+      <footer>
+        <span id="meta"></span><span data-i="foot"></span
+        ><a class="footGH" href="https://github.com/eeehaule/StepLoupe" target="_blank" rel="noreferrer"
+          >GitHub ↗</a
+        >
+      </footer>
+    </main>
+    <div class="drop" id="drop" hidden><i data-icon="folder"></i><b data-i="drop"></b></div>
+    <input
+      type="file"
+      id="file"
+      hidden
+      accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.webm,.m4v,.mov,.mkv"
+    />
+    <input type="file" id="json" hidden accept="application/json,.json" />
+    <dialog id="panel" aria-labelledby="dlgTitle">
+      <div class="modalHead">
+        <h2 id="dlgTitle"></h2>
+        <button class="subtle icon" id="closePanel" data-hint="close"><i data-icon="close"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <noscript
+      >StepLoupe runs locally. Enable JavaScript in your browser. 请启用 JavaScript 后使用。</noscript
+    >
+    <script id="sample" type="application/octet-stream">
+      /*SAMPLE*/
+    </script>
+    <script id="notices" type="text/plain">
+      /*NOTICES*/
+    </script>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>

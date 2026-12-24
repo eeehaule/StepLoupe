@@ -1,0 +1,47 @@
+import { build } from 'esbuild';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+const get = (path) => readFile(path, 'utf8');
+const [html, css, mp4, license, mpl, pkg, dep] = await Promise.all([
+  get('src/index.html'),
+  get('src/style.css'),
+  readFile('assets/fieldprint.mp4'),
+  get('LICENSE'),
+  get('licenses/MPL-2.0.txt'),
+  get('package.json'),
+  get('node_modules/mediabunny/package.json'),
+]);
+const version = JSON.parse(dep).version;
+const legal = [
+  'StepLoupe ' + JSON.parse(pkg).version,
+  license,
+  'Mediabunny ' + version + ' — Copyright (c) 2026-present, Vanilagy and contributors.',
+  'Mediabunny is used without source changes under MPL-2.0. Its source is available in the src/ folder of this package:',
+  'https://registry.npmjs.org/mediabunny/-/mediabunny-' + version + '.tgz',
+  'https://github.com/Vanilagy/mediabunny',
+  mpl,
+].join('\n');
+const result = await build({
+  bundle: true,
+  entryPoints: ['src/app.mjs'],
+  format: 'iife',
+  write: false,
+  legalComments: 'none',
+  minify: true,
+  charset: 'utf8',
+  target: 'es2022',
+  platform: 'browser',
+});
+const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const single = html
+  .replace('/*STYLE*/', () => css)
+  .replace('/*SAMPLE*/', () => mp4.toString('base64'))
+  .replace('/*NOTICES*/', () => legal)
+  .replace('/*APP*/', () => script);
+await mkdir('docs', { recursive: true });
+await writeFile('docs/index.html', single);
+await writeFile('docs/.nojekyll', '');
+console.log(
+  'docs/index.html • ' +
+    Buffer.byteLength(single).toLocaleString('en') +
+    ' bytes, including demo and licenses.'
+);

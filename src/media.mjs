@@ -1,0 +1,230 @@
+import {
+  Input,
+  BlobSource,
+  MP4,
+  WEBM,
+  MATROSKA,
+  QTFF,
+  CanvasSink,
+  Output,
+  BufferTarget,
+  Mp4OutputFormat,
+  WebMOutputFormat,
+  Conversion,
+} from 'mediabunny';
+import { analyzeChange, proposeCues } from './detect.mjs';
+import { makeRenderer, maskLayer } from './render.mjs';
+import { clamp, focusRect } from './model.mjs';
+
+// Intentionally exclude playlists and URL sources. A project never supplies URLs.
+const openInput = (file) =>
+  new Input({ source: new BlobSource(file), formats: [MP4, WEBM, MATROSKA, QTFF] });
+export function fail(code) {
+  const e = new Error(code);
+  e.code = code;
+  return e;
+}
+const yieldTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+const aborted = () => fail('canceled');
+function check(signal) {
+  if (signal?.aborted) throw aborted();
+}
+export async function inspect(file) {
+  if (!file.size) throw fail('badVideo');
+  const input = openInput(file);
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if (!video) throw fail('badVideo');
+    const audio = await input.getPrimaryAudioTrack();
+    const [width, height, codec, duration, canDecode, first, audioCodec] = await Promise.all([
+      video.getDisplayWidth(),
+      video.getDisplayHeight(),
+      video.getCodec(),
+      input.computeDuration(),
+      video.canDecode(),
+      input.getFirstTimestamp(audio ? [video, audio] : [video]),
+      audio?.getCodec(),
+    ]);
+    if (!Number.isFinite(duration) || duration < 0.05 || !width || !height) throw fail('badVideo');
+    if (width * height > 35000000) throw fail('tooLarge');
+    return { width, height, codec, duration, canDecode, first, hasAudio: !!audio, audioCodec };
+  } finally {
+    input.dispose();
+  }
+}
+
+export async function analyze(file, start, end, onProgress, signal, review = null) {
+  const input = openInput(file);
+  try {
+    const video = await input.getPrimaryVideoTrack();
+    if (!video || !(await video.canDecode())) throw fail('noDecode');
+    const w = await video.getDisplayWidth(),
+      h = await video.getDisplayHeight();
+    const size = Math.min(1, 416 / Math.max(w, h)),
+      width = Math.max(1, Math.round(w * size)),
+      height = Math.max(1, Math.round(h * size));
+    const sink = new CanvasSink(video, { width, height, fit: 'fill', poolSize: 2 });
+    const scratch = document.createElement('canvas');
+    scratch.width = width;
+    scratch.height = height;
+    const sc = scratch.getContext('2d', { willReadFrequently: true });
+    const n = Math.max(2, Math.min(900, Math.ceil((end - start) * 8))),
+      step = (end - start) / n;
+    const times = Array.from({ length: n }, (_, i) => start + i * step);
+    const changes = [];
+    let previous = null,
+      i = 0;
+    for await (const frame of sink.canvasesAtTimestamps(times)) {
+      check(signal);
+      if (frame) {
+        sc.drawImage(frame.canvas, 0, 0, width, height);
+        const data = sc.getImageData(0, 0, width, height).data;
+        if (previous) {
+          const found = analyzeChange(previous, data, width, height);
+          if (found) changes.push({ ...found, t: times[i] });
+        }
+        previous = data;
+      }
+      i++;
+      if (i % 6 === 0) {
+        onProgress(i / n);
+        await yieldTask();
+      }
+    }
+    check(signal);
+    const proposals = proposeCues(changes, start, end, step);
+    if (review && proposals.length) {
+      const scale = Math.min(1, 896 / Math.max(w, h));
+      const hi = new CanvasSink(video, {
+        width: Math.max(1, Math.round(w * scale)),
+        height: Math.max(1, Math.round(h * scale)),
+        fit: 'fill',
+        poolSize: 1,
+      });
+      const times = proposals.map((c, j) =>
+        Math.min(end - 0.02, (proposals[j + 1]?.t ?? end) - 0.05, c.t + 0.7)
+      );
+      let index = 0;
+      for await (const wrap of hi.canvasesAtTimestamps(times)) {
+        check(signal);
+        const point = proposals[index++];
+        if (!wrap) {
+          review.shots.push(null);
+          continue;
+        }
+        const { canvas } = wrap;
+        const clean = document.createElement('canvas');
+        clean.width = canvas.width;
+        clean.height = canvas.height;
+        const ctx = clean.getContext('2d');
+        ctx.drawImage(canvas, 0, 0);
+        maskLayer(ctx, { source: { width: clean.width, height: clean.height }, masks: review.masks });
+        const r = focusRect(point, clean.width, clean.height);
+        const thumb = document.createElement('canvas');
+        thumb.width = 240;
+        thumb.height = 130;
+        thumb.getContext('2d').drawImage(clean, r.x, r.y, r.w, r.h, 0, 0, 240, 130);
+        ctx.strokeStyle = '#142226';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = '#ffbf47';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+        review.shots.push({ clean, thumb });
+      }
+    }
+    check(signal);
+    onProgress(1);
+    return proposals;
+  } finally {
+    input.dispose();
+  }
+}
+
+export function bitRate(width) {
+  return width === 1080 ? 9000000 : 4900000;
+}
+export async function encode(file, project, settings, onProgress, signal) {
+  const { width, format, audio } = settings;
+  const height = (width * 16) / 9;
+  const mp4 = format === 'mp4';
+  const input = openInput(file);
+  let conv, cancel;
+  try {
+    check(signal);
+    if (typeof VideoEncoder === 'undefined') throw fail('noEncode');
+    const videoTrack = await input.getPrimaryVideoTrack();
+    const audioTrack = await input.getPrimaryAudioTrack();
+    if (!videoTrack || !(await videoTrack.canDecode())) throw fail('noDecode');
+    const target = new BufferTarget();
+    const output = new Output({
+      target,
+      format: mp4 ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
+    });
+    const work = document.createElement('canvas');
+    work.width = width;
+    work.height = height;
+    const render = makeRenderer(work);
+    let frameCount = 0;
+    conv = await Conversion.init({
+      input,
+      output,
+      tracks: 'primary',
+      tags: {},
+      showWarnings: false,
+      trim: { start: project.start, end: project.end },
+      video: {
+        codec: mp4 ? 'avc' : 'vp9',
+        bitrate: bitRate(width),
+        keyFrameInterval: 2,
+        allowTransformationMetadata: false,
+        processedWidth: width,
+        processedHeight: height,
+        frameRate: 30,
+        process(sample) {
+          check(signal);
+          const t = clamp(project.start + sample.timestamp, project.start, project.end);
+          render(sample, project, t, { quality: 'high' });
+          frameCount++;
+          return work;
+        },
+      },
+      audio: audio && audioTrack ? { codec: mp4 ? 'aac' : 'opus' } : { discard: true },
+    });
+    if (!conv.isValid || !conv.utilizedTracks.some((t) => t.isVideoTrack()))
+      throw fail(mp4 ? 'mp4Unsupported' : 'webmUnsupported');
+    if (audio && audioTrack && !conv.utilizedTracks.some((t) => t.isAudioTrack()))
+      throw fail('audioUnsupported');
+    check(signal);
+    cancel = () => {
+      conv.cancel().catch(() => {});
+    };
+    signal.addEventListener('abort', cancel, { once: true });
+    conv.onProgress = (p) => onProgress(clamp(p, 0, 0.995));
+    await conv.execute();
+    check(signal);
+    if (!frameCount || !target.buffer?.byteLength) throw fail('noFrames');
+    const blob = new Blob([target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' });
+    const result = await inspect(blob);
+    check(signal);
+    if (
+      result.width !== width ||
+      result.height !== height ||
+      !result.canDecode ||
+      (audio && audioTrack && !result.hasAudio) ||
+      Math.abs(result.duration - (project.end - project.start)) >
+        Math.max(0.35, 0.015 * (project.end - project.start))
+    ) {
+      throw fail('verification');
+    }
+    onProgress(1);
+    return { blob, result, frameCount };
+  } catch (error) {
+    if (conv && conv.state !== 'done') await conv.cancel().catch(() => {});
+    if (signal?.aborted) throw aborted();
+    throw error;
+  } finally {
+    if (cancel) signal.removeEventListener('abort', cancel);
+    input.dispose();
+  }
+}

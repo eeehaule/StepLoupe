@@ -1,0 +1,33 @@
+{
+  "name": "steploupe",
+  "version": "1.0.0",
+  "description": "Turn a desktop recording into a phone-friendly tutorial with a linked overview and magnified detail. Offline, in your browser.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://eeehaule.github.io/StepLoupe/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eeehaule/StepLoupe.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "demo:record": "node scripts/capture.mjs",
+    "test:media": "node tests/fixtures.mjs",
+    "showcase": "node scripts/showcase.mjs",
+    "check": "npm run build && npm test && npm run test:browser && npm run test:media"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.8"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.62.1",
+    "esbuild": "0.28.2"
+  }
+}

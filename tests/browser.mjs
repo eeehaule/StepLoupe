@@ -1,0 +1,365 @@
+import { launch } from '../scripts/browser.mjs';
+import { readFile, mkdir, writeFile, stat } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+
+const require = createRequire(import.meta.url);
+const base = pathToFileURL(resolve('docs/index.html')).href;
+const out = resolve('.qa');
+await mkdir(out, { recursive: true });
+const browser = await launch();
+const errors = [],
+  requests = [],
+  findings = [],
+  files = [];
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 960 },
+  acceptDownloads: true,
+  locale: 'en-US',
+});
+page.setDefaultTimeout(10000);
+page.on('pageerror', (error) => errors.push(String(error)));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text().slice(0, 240));
+});
+page.on('request', (r) => {
+  if (/^https?:/.test(r.url())) requests.push(r.url());
+});
+const check = (n) => console.log('PASS', n);
+const $ = (s) => page.locator(s);
+const click = (s) => $(s).click();
+const audit = async (tag) => {
+  const r = await page.evaluate(async () => {
+    const report = await window.axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'],
+    });
+    return report.violations.map((v) => [v.id, v.nodes.map((n) => n.target)]);
+  });
+  if (r.length) findings.push([tag, r]);
+};
+async function snap(name) {
+  await page.screenshot({ path: resolve(out, name + '.png'), fullPage: true });
+}
+async function download(selector, name) {
+  const [job] = await Promise.all([page.waitForEvent('download'), click(selector)]);
+  const path = resolve(out, name);
+  await job.saveAs(path);
+  assert.equal(await job.failure(), null);
+  const size = (await stat(path)).size;
+  assert(size > 64);
+  files.push({ name, size });
+  return path;
+}
+async function openFile(path, dirty = false) {
+  await $('#file').setInputFiles(path);
+  if (dirty) await click('#accept');
+  await page.waitForFunction(() => document.querySelector('#loading').hidden);
+}
+async function pressEscape() {
+  await page.keyboard.press('Escape');
+  await $('#panel').waitFor({ state: 'hidden' });
+}
+async function seek(t) {
+  await $('#seek').evaluate((input, t) => {
+    input.value = t;
+    input.dispatchEvent(new Event('input'));
+  }, t);
+  await page.waitForFunction(() => !document.querySelector('video').seeking);
+}
+async function resize(w, h) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(75);
+  const result = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    Array.from(document.querySelectorAll('button,.toolhead,.stepsBar,nav'))
+      .filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2)
+      .map((n) => n.id || n.className),
+  ]);
+  assert.equal(result[0], w, 'Horizontal overflow at ' + w + 'px');
+  assert.deepEqual(result[1], [], 'Clipped buttons at ' + w + 'px');
+}
+function probe(file) {
+  const run = spawnSync(
+    'ffprobe',
+    [
+      '-loglevel',
+      'error',
+      '-show_entries',
+      'stream=codec_name,codec_type,width,height:format=duration:format_tags=artist,title',
+      '-of',
+      'json',
+      file,
+    ],
+    { encoding: 'utf8', windowsHide: true }
+  );
+  if (run.status !== 0) throw Error(run.stderr || 'ffprobe is required to validate exported media.');
+  return JSON.parse(run.stdout);
+}
+async function saveMovie(name, w = 720, format = 'mp4', start = 0, end = 9.5, sound = false) {
+  await click('#export');
+  await $('#format').selectOption(format);
+  await $('#size').selectOption(String(w));
+  await $('#start').fill(String(start));
+  await $('#end').fill(String(end));
+  if (!(await $('#audio').isDisabled())) await $('#audio').setChecked(sound);
+  await click('#render');
+  await page.waitForSelector('#downloadVideo, #content p.warning', { timeout: 85000 });
+  if (!(await $('#downloadVideo').isVisible()))
+    throw Error('Export failed: ' + (await $('#content').innerText()));
+  const path = await download('#downloadVideo', name);
+  const info = probe(path),
+    video = info.streams.find((s) => s.codec_type === 'video');
+  assert.equal(video.width, w);
+  assert.equal(video.height, (w * 16) / 9);
+  assert.equal(video.codec_name, format === 'mp4' ? 'h264' : 'vp9');
+  assert.equal(
+    sound,
+    info.streams.some((s) => s.codec_type === 'audio')
+  );
+  assert(Math.abs(Number(info.format.duration) - (end - start)) < 0.13);
+  assert(!info.format.tags?.artist && !info.format.tags?.title);
+  await pressEscape();
+  check(name + ' independent codec, dimensions, tracks and duration');
+  return path;
+}
+async function projectDownload(key, file) {
+  await click('#project');
+  return download(key, file);
+}
+async function dragArea(x0, y0, x1, y1) {
+  const r = await $('#stage').boundingBox();
+  await page.mouse.move(r.x + x0 * r.width, r.y + y0 * r.height);
+  await page.mouse.down();
+  await page.mouse.move(r.x + x1 * r.width, r.y + y1 * r.height, { steps: 8 });
+  await page.mouse.up();
+}
+try {
+  console.log('Browser', browser.version());
+  await page.goto(base);
+  await page.waitForSelector('#cues .row');
+  await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
+  assert.equal(await $('.row').count(), 3);
+  await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  await snap('editor-en');
+  await audit('desktop');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), 'A');
+  await $('#help').focus();
+  await page.keyboard.press('Enter');
+  await $('#panel').waitFor();
+  await pressEscape();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'help');
+  await $('#stage').focus();
+  await page.keyboard.press('ArrowRight');
+  assert(!(await $('#undo').isDisabled()));
+  await page.keyboard.press('Control+z');
+  assert(await $('#undo').isDisabled());
+  await click('#redo');
+  await click('#undo');
+  await click('#play');
+  await page.waitForFunction(() => document.querySelector('video').currentTime > 0.14);
+  await click('#play');
+  assert(await page.evaluate(() => document.querySelector('video').paused));
+  check('keyboard, focus return, playback, undo and redo');
+
+  for (const lang of ['en', 'zh']) {
+    if (lang === 'zh') await click('#locale');
+    for (const w of [320, 360, 390, 480, 680, 768, 900, 901, 1024, 1366, 1440]) {
+      await resize(w, w > 900 ? 900 : 830);
+      if (w === 320) {
+        await audit('mobile ' + lang);
+        await snap('small-' + lang);
+      }
+      if (w === 390) {
+        await click('#showPreview');
+        await snap('preview-' + lang);
+        await audit('preview ' + lang);
+        await click('#showEdit');
+      }
+    }
+  }
+  await snap('editor-zh');
+  check('responsive editing and preview in both languages');
+  await click('#locale');
+  await seek(0);
+  await saveMovie('demo-portrait.mp4', 1080);
+  const readCaptions = () => $('.cueText').evaluateAll((fields) => fields.map((el) => el.value));
+  const originalCaptions = await readCaptions();
+  await click('#find');
+  await $('#applySuggestions').waitFor();
+  assert(await $('#reuse').isChecked());
+  await $('.results li:nth-child(2) input').uncheck();
+  await click('#applySuggestions');
+  assert.deepEqual(await readCaptions(), [originalCaptions[0], originalCaptions[2]]);
+  await click('#undo');
+  assert.deepEqual(await readCaptions(), originalCaptions);
+  check('skipping a suggested shot keeps the correct captions and is reversible');
+  await click('#project');
+  await audit('project');
+  await pressEscape();
+  await seek(2.15);
+  await click('#newStep');
+  assert.equal(await $('.row').count(), 4);
+  await $('.selected .cueText').fill('Give it a name <clip>');
+  await page.keyboard.press('Tab');
+  await $('.selected .stamp').fill('00:02.10');
+  await page.keyboard.press('Enter');
+  await $('#title').fill('Frame A 现场');
+  await page.keyboard.press('Tab');
+  await $('#zoom').focus();
+  await page.keyboard.press('ArrowRight');
+  await click('[data-color=paper]');
+  await click('[data-layout=detail]');
+  await click('#compare');
+  await click('#compare');
+  await click('#expand');
+  await $('#lightSeek').focus();
+  await page.keyboard.press('ArrowRight');
+  await pressEscape();
+  await click('[data-layout=duo]');
+  await click('[data-color=night]');
+  const edits = await projectDownload('#saveEdits', 'edits.json');
+  const data = JSON.parse(await readFile(edits, 'utf8'));
+  assert.equal(data.title, 'Frame A 现场');
+  assert.equal(data.cues[1].t, 2.1);
+  assert.equal(data.cues.length, 4);
+  assert(!JSON.stringify(data).includes('Fieldprint.mp4'));
+  const srt = await projectDownload('#srt', 'edits.srt');
+  assert((await readFile(srt, 'utf8')).includes('Give it a name ‹clip›'));
+  await seek(2.25);
+  await projectDownload('#png', 'still.png');
+  await click('#project');
+  await $('#json').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"oops": 1}'),
+  });
+  await $('#toast.error').waitFor();
+  assert.equal(await $('.row').count(), 4);
+  await click('#project');
+  await $('#json').setInputFiles(edits);
+  await $('#panel').waitFor({ state: 'hidden' });
+  assert.equal(await $('#title').inputValue(), 'Frame A 现场');
+  check('time edits, SRT, PNG, saved project, invalid and restored JSON');
+  await click('#export');
+  await $('#start').fill('8');
+  await $('#end').fill('1');
+  assert(await $('#render').isDisabled());
+  await pressEscape();
+  await click('#export');
+  await click('#render');
+  await click('#abort');
+  await $('#panel').waitFor({ state: 'hidden' });
+  assert.equal(await $('.row').count(), 4);
+  check('invalid time range and cancel without losing edits');
+  await click('#find');
+  await $('#applySuggestions').waitFor();
+  await snap('suggestions');
+  await audit('suggestions');
+  assert.equal(await $('.results li').count(), 3);
+  assert.equal(await $('.results canvas').count(), 3);
+  await click('.results li:nth-child(2) button');
+  for (const box of await $('.results input').all()) await box.uncheck();
+  assert(await $('#applySuggestions').isDisabled());
+  for (const box of await $('.results input').all()) await box.check();
+  await click('#applySuggestions');
+  assert.equal(await $('.row').count(), 3);
+  await click('#undo');
+  assert.equal(await $('.row').count(), 4);
+  await click('#redo');
+  assert.equal(await $('.row').count(), 3);
+  check('three suggested stops and restoration after applying them');
+  const baseline = await saveMovie('unmasked.mp4', 720, 'mp4', 0.1, 1.5);
+  await click('#mask');
+  await dragArea(0.034, 0.395, 0.178, 0.547);
+  await audit('masks');
+  await snap('masks');
+  assert.equal(await $('#maskCount').textContent(), '1');
+  await click('#maskDone');
+  const hidden = await saveMovie('masked.mp4', 720, 'mp4', 0.1, 1.5);
+  function extract(path, t) {
+    const frame = spawnSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-ss',
+        String(t),
+        '-i',
+        path,
+        '-frames:v',
+        '1',
+        '-pix_fmt',
+        'rgb24',
+        '-f',
+        'rawvideo',
+        'pipe:1',
+      ],
+      { maxBuffer: 5000000, windowsHide: true }
+    );
+    assert.equal(frame.status, 0);
+    assert.equal(frame.stdout.length, 720 * 1280 * 3);
+    return frame.stdout;
+  }
+  // This fixture has a title and empty captions. Check the interiors of both
+  // projected rectangles at the beginning, middle and end against an unmasked render.
+  for (const t of [0, 0.68, 1.32]) {
+    const clear = extract(baseline, t),
+      covered = extract(hidden, t);
+    for (const [x0, y0, x1, y1] of [
+      [62, 414, 146, 460],
+      [124, 803, 426, 971],
+    ]) {
+      let dark = 0,
+        changed = 0,
+        n = 0;
+      for (let u = x0; u <= x1; u++)
+        for (let v = y0; v <= y1; v++) {
+          const k = 3 * (720 * v + u);
+          if (Math.max(...covered.subarray(k, k + 3)) < 50) dark++;
+          if (
+            Math.abs(covered[k] - clear[k]) +
+              Math.abs(covered[k + 1] - clear[k + 1]) +
+              Math.abs(covered[k + 2] - clear[k + 2]) >
+            60
+          )
+            changed++;
+          n++;
+        }
+      assert.equal(dark, n, 'exposed mask pixels at ' + t + ' s, panel ' + y0);
+      assert(changed / n > 0.6, 'test region must actually cover source content');
+    }
+  }
+  check('full view and close-up both mask fixture pixels');
+  const old = await $('#filename').textContent();
+  await openFile({ name: 'damaged.mp4', mimeType: 'video/mp4', buffer: Buffer.from('broken') }, true);
+  await $('#toast.error').waitFor();
+  assert.equal(await $('#filename').textContent(), old);
+  await openFile('assets/fieldprint.mp4', true);
+  assert.equal(await $('.row').count(), 1);
+  await dragArea(0.15, 0.4, 0.73, 0.24);
+  await seek(3);
+  await $('#stage').focus();
+  await page.keyboard.press('k');
+  assert.equal(await $('.row').count(), 2);
+  await saveMovie('hand-framed.webm', 720, 'webm', 1, 3.7);
+  check('corrupt input preserved old work, local import, manual reframing and shortcut');
+  assert.deepEqual(errors, []);
+  assert.deepEqual(requests, []);
+  console.log('Accessibility findings', JSON.stringify(findings));
+  assert.deepEqual(findings, []);
+  check('no JS/console errors, external requests or axe findings in tested states');
+  await writeFile(
+    resolve(out, 'report.json'),
+    JSON.stringify({ browser: browser.version(), files, findings, requests, errors }, null, 2)
+  );
+} catch (e) {
+  console.error('Browser diagnostics', errors, findings);
+  await snap('failure');
+  throw e;
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.mp4 binary
+*.gif binary
+*.png binary
+docs/index.html linguist-generated=true
+licenses/* linguist-vendored=true

@@ -1,0 +1,205 @@
+import { viewAt, visibleRegion, composition, contain, themes, clamp, panelRatio } from './model.mjs';
+const W = 720,
+  H = 1280;
+const font = 'system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+function tile(ctx, x, y, w, h, r, fill, stroke, sw = 1) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.lineWidth = sw;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+function setFont(ctx, size, weight = 650) {
+  ctx.font = weight + ' ' + size + 'px ' + font;
+}
+const breaker =
+  typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
+function wrap(ctx, text, width) {
+  const units = breaker ? Array.from(breaker.segment(text), (g) => g.segment) : Array.from(text);
+  let line = '',
+    out = [];
+  for (const u of units) {
+    if (line && ctx.measureText(line + u).width > width) {
+      // Prefer a recent word boundary, but never rely on spaces for CJK text.
+      const cut = line.lastIndexOf(' ');
+      if (cut > line.length * 0.55 && u !== ' ') {
+        out.push(line.slice(0, cut));
+        line = line.slice(cut + 1);
+      } else {
+        out.push(line.trimEnd());
+        line = '';
+      }
+    }
+    if (line || u !== ' ') line += u;
+  }
+  if (line) out.push(line);
+  return out;
+}
+const typeCache = new Map();
+function fitText(ctx, value, x, y, maxWidth, maxHeight, largest, color, weight) {
+  const text = value.trim();
+  if (!text) return;
+  const key = [text, maxWidth, maxHeight, largest, weight].join('|');
+  let fit = typeCache.get(key);
+  if (!fit) {
+    let size = largest,
+      lines;
+    for (; size >= 12; size -= 1) {
+      setFont(ctx, size, weight);
+      lines = wrap(ctx, text, maxWidth);
+      if (lines.length * size * 1.23 <= maxHeight) break;
+    }
+    fit = { size, lines };
+    if (typeCache.size > 160) typeCache.clear();
+    typeCache.set(key, fit);
+  }
+  setFont(ctx, fit.size, weight);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  fit.lines.forEach((l, i) =>
+    ctx.fillText(l, x, y + (i - (fit.lines.length - 1) / 2) * fit.size * 1.23, maxWidth)
+  );
+}
+function drawFrame(c, image, src, dst) {
+  const sx = src.x,
+    sy = src.y,
+    sw = src.w,
+    sh = src.h;
+  if (typeof image.draw === 'function') image.draw(c, sx, sy, sw, sh, dst.x, dst.y, dst.w, dst.h);
+  else c.drawImage(image, sx, sy, sw, sh, dst.x, dst.y, dst.w, dst.h);
+}
+function surface(w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+export function maskLayer(ctx, project) {
+  const { width, height } = project.source;
+  ctx.fillStyle = '#09141b';
+  for (const m of project.masks) {
+    const x = Math.floor(m.x * width) - 2,
+      y = Math.floor(m.y * height) - 2;
+    ctx.fillRect(x, y, Math.ceil((m.x + m.w) * width) - x + 2, Math.ceil((m.y + m.h) * height) - y + 2);
+  }
+}
+// Scale the same composition for playback, snapshots, and encoding.
+export function makeRenderer(canvas) {
+  const c = canvas.getContext('2d', { alpha: false });
+  let safe = null;
+  return function render(image, project, t, opts = {}) {
+    const { width, height } = project.source,
+      scale = canvas.width / W;
+    const full = { x: 0, y: 0, w: width, h: height },
+      theme = themes[project.theme];
+    const layout = opts.layout ?? project.layout;
+    const v = viewAt(project, t, opts.interpolate !== false),
+      focus = visibleRegion(project, v, layout);
+    let source = image;
+    if (project.masks.length) {
+      if (!safe || safe.width !== width || safe.height !== height) safe = surface(width, height);
+      const sc = safe.getContext('2d', { alpha: false });
+      sc.fillStyle = '#09141b';
+      sc.fillRect(0, 0, width, height);
+      drawFrame(sc, image, full, full);
+      maskLayer(sc, project);
+      source = safe;
+    } else if (safe) {
+      safe.width = 1;
+      safe = null;
+    }
+    c.save();
+    c.scale(scale, scale);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = opts.quality || 'medium';
+    const bg = c.createLinearGradient(0, H, W, 0);
+    bg.addColorStop(0, theme.bg);
+    bg.addColorStop(1, theme.end);
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    const { hasTitle, hasNotes, top, bottom } = composition(project);
+    if (hasTitle) fitText(c, project.title, 348, 108, 606, 115, 48, theme.fg, 750);
+    const pad = 36,
+      slotW = W - 2 * pad,
+      detailH = slotW / panelRatio;
+    const gap = 56;
+    const frame = (src, dst, border = 0) => {
+      c.save();
+      tile(c, dst.x - 2, dst.y - 2, dst.w + 4, dst.h + 4, 4, theme.fg + '11', theme.fg + '33', 2);
+      drawFrame(c, source, src, dst);
+      if (border) tile(c, dst.x - 2, dst.y - 2, dst.w + 4, dst.h + 4, 4, null, theme.edge, border);
+      c.restore();
+    };
+    if (layout === 'duo') {
+      const overview = contain(width, height, {
+        x: pad,
+        y: top,
+        w: slotW,
+        h: bottom - top - detailH - gap,
+      });
+      const detail = { x: pad, y: bottom - detailH, w: slotW, h: detailH };
+      const s = overview.w / width;
+      const r = {
+        x: overview.x + focus.x * s,
+        y: overview.y + focus.y * s,
+        w: focus.w * s,
+        h: focus.h * s,
+      };
+      frame(full, overview);
+      const ax = r.x + r.w / 2,
+        ay = r.y + r.h,
+        bx = W * 0.5,
+        by = detail.y;
+      const between = overview.y + overview.h + gap * 0.5;
+      c.beginPath();
+      c.moveTo(ax, ay);
+      c.lineTo(ax, between - 15);
+      c.bezierCurveTo(ax, between + 9, bx, between - 9, bx, between + 15);
+      c.lineTo(bx, by);
+      c.strokeStyle = '#0b1627aa';
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = theme.edge;
+      c.lineWidth = 3;
+      c.stroke();
+      tile(c, r.x, r.y, r.w, r.h, 4, null, '#0b1627d9', 8);
+      tile(c, r.x, r.y, r.w, r.h, 4, null, theme.edge, 5);
+      c.fillStyle = theme.edge;
+      c.beginPath();
+      c.arc(ax, ay, 7, 0, 2 * Math.PI);
+      c.fill();
+      frame(focus, detail, 5);
+    } else if (layout === 'detail') {
+      frame(focus, contain(focus.w, focus.h, { x: pad, y: top, w: slotW, h: bottom - top }));
+    } else {
+      frame(full, contain(width, height, { x: pad, y: top, w: slotW, h: bottom - top }));
+    }
+    if (hasNotes && v.text.trim()) {
+      const first = project.cues.findLastIndex((x) => x.t <= project.start + 0.0001);
+      const last = project.cues.findLastIndex((x) => x.t < project.end);
+      const count = last - first + 1;
+      if (count > 1) {
+        const n = clamp(v.index - first + 1, 1, count);
+        const text = String(n).padStart(2, '0') + '  /  ' + String(count).padStart(2, '0');
+        setFont(c, 22, 720);
+        const w = c.measureText(text).width + 38;
+        tile(c, 348 - w / 2, 982, w, 41, 21, theme.edge);
+        c.fillStyle = theme.on;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(text, 348, 1002);
+      }
+      fitText(c, v.text, 347, count > 1 ? 1090 : 1062, 568, count > 1 ? 128 : 165, 41, theme.fg, 670);
+    }
+    c.restore();
+  };
+}
