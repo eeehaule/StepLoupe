@@ -1,6 +1,18 @@
 import { icon } from './icons.mjs';
 import { t, applyStrings, toggleLanguage } from './i18n.mjs';
-import { $, label, text, on, toast, element, button, ask, showGuide, warn } from './ui.mjs';
+import {
+  $,
+  label,
+  text,
+  on,
+  toast,
+  element,
+  button,
+  ask,
+  showGuide,
+  workWithMe,
+  warn,
+} from './ui.mjs';
 import {
   makeProject,
   addCue,
@@ -42,7 +54,7 @@ let selected = 0,
 let pendingInput = null,
   raf = 0,
   largeRenderer = null;
-const now = () => media?.currentTime || 0;
+const now = () => (media ? clamp(media.currentTime - meta.playbackOrigin, 0, meta.duration) : 0);
 const canEdit = () => !!p && !loading;
 const bySel = (sel) => document.querySelectorAll(sel);
 const clone = () => structuredClone(p);
@@ -95,11 +107,16 @@ function restore(redo = false) {
   syncAll();
 }
 
-function sampleFile() {
-  const str = atob($('sample').textContent.trim());
+async function openExample(selection = false) {
+  const str = atob($(selection ? 'selectionSample' : 'sample').textContent.trim());
   const bytes = new Uint8Array(str.length);
   for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i);
-  return new File([bytes], 'Fieldprint.mp4', { type: 'video/mp4' });
+  const sample = new File([bytes], selection ? 'Selection.mp4' : 'Fieldprint.mp4', {
+    type: 'video/mp4',
+  });
+  await loadFile(sample, !selection);
+  // Only analyze this embedded recording. A canceled replacement must keep the user's edits.
+  if (selection && file === sample && meta.canDecode && !$('panel').open) await suggestSteps(api());
 }
 function disposeVideo(video) {
   if (!video) return;
@@ -108,11 +125,11 @@ function disposeVideo(video) {
   video.removeAttribute('src');
   video.load();
 }
-async function loadFile(source, demo = false, skip = false) {
+async function loadFile(source, demo = false) {
   if (loading || !source) return;
   finishInput();
   pause();
-  if (!skip && dirty && !(await ask(t('unsaved')))) return;
+  if (dirty && !(await ask(t('unsaved')))) return;
   loading = true;
   $('loading').hidden = false;
   $('startBlank').hidden = true;
@@ -136,9 +153,11 @@ async function loadFile(source, demo = false, skip = false) {
       next.src = URL.createObjectURL(source);
     });
     if (!next.videoWidth || !next.videoHeight) throw fail('badVideo');
+    // Some native players expose timestamps, others already rebase playback.
+    details.playbackOrigin = next.currentTime > 0 ? details.origin : 0;
     if (!Number.isFinite(next.duration)) {
       // Some MediaRecorder WebM files contain no duration header.
-      next.currentTime = details.duration;
+      next.currentTime = details.playbackOrigin + details.duration;
       await new Promise((r) => {
         const h = setTimeout(r, 900);
         next.onseeked = () => {
@@ -147,7 +166,7 @@ async function loadFile(source, demo = false, skip = false) {
         };
       });
       next.onseeked = null;
-      next.currentTime = 0;
+      next.currentTime = details.playbackOrigin;
     }
     details.width = next.videoWidth;
     details.height = next.videoHeight;
@@ -225,7 +244,7 @@ function loop() {
 function seek(time, stop = true) {
   if (!media || !Number.isFinite(time)) return;
   if (stop) pause();
-  media.currentTime = clamp(time, 0, meta.duration);
+  media.currentTime = meta.playbackOrigin + clamp(time, 0, meta.duration);
   select(activeIndex(p.cues, now()));
   draw();
 }
@@ -565,13 +584,16 @@ function createMask(area) {
     p.masks.push(area);
   }, true);
 }
-function updateTarget(x, y) {
-  const point = p.cues[selected];
-  setTarget(point, x, y);
+function showTarget() {
   if (p.layout === 'overview') p.layout = 'duo';
   compare = false;
   $('compare').setAttribute('aria-pressed', 'false');
   $('compareTag').hidden = true;
+}
+function updateTarget(x, y) {
+  const point = p.cues[selected];
+  setTarget(point, x, y);
+  showTarget();
   draw();
 }
 const stage = $('stage');
@@ -580,6 +602,10 @@ stage.onpointerdown = (e) => {
   finishInput();
   pause();
   stage.focus({ preventScroll: true });
+  if (e.shiftKey && !maskMode) {
+    insertStep(position(e));
+    return;
+  }
   stage.setPointerCapture(e.pointerId);
   const a = position(e);
   const view = p.cues[selected];
@@ -642,18 +668,20 @@ stage.onkeydown = (e) => {
   const dy = e.key === 'ArrowUp' ? -k : e.key === 'ArrowDown' ? k : 0;
   modify(() => updateTarget(c.x + dx, c.y + dy), p.layout === 'overview');
 };
-function insertStep() {
+function insertStep(point) {
   if (!canEdit()) return;
   pause();
   finishInput();
   const before = clone(),
-    idx = addCue(p, now());
+    idx = addCue(p, now(), point);
   if (idx < 0) {
     warn(p.cues.length >= MAX_CUES ? 'maxSteps' : 'duplicate');
     return;
   }
+  if (point) showTarget();
   commit(before);
-  drawList();
+  if (p.layout !== before.layout) syncAll();
+  else drawList();
   jump(idx);
   toast(t('added'));
 }
@@ -692,8 +720,7 @@ function api() {
     now,
     seek,
     togglePlay,
-    sampleFile,
-    loadFile,
+    openExample,
     pause,
     clone,
     modify,
@@ -763,6 +790,10 @@ function start() {
     pause();
     showGuide();
   });
+  on('work', () => {
+    pause();
+    workWithMe();
+  });
   on('showEdit', () => showPreview(false));
   on('showPreview', () => showPreview(true));
   for (const id of ['play', 'playMobile', 'screen']) on(id, togglePlay);
@@ -776,7 +807,7 @@ function start() {
       playerButtons();
     }
   });
-  on('newStep', insertStep);
+  on('newStep', () => insertStep());
   on('undo', () => restore());
   on('redo', () => restore(true));
   on('project', action(projectFiles));
@@ -887,6 +918,6 @@ function start() {
     }
   });
   mobile.addEventListener('change', () => showPreview(false));
-  loadFile(sampleFile(), true, true);
+  openExample(new URLSearchParams(location.search).get('example') === 'selection');
 }
 start();

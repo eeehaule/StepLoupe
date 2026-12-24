@@ -69,6 +69,19 @@ async function seek(t) {
   }, t);
   await page.waitForFunction(() => !document.querySelector('video').seeking);
 }
+async function aimAt(selector, x, y, modifiers = []) {
+  const { width, height } = await $(selector).boundingBox();
+  await $(selector).click({ position: { x: width * x, y: height * y }, modifiers });
+}
+async function pixel(selector, x, y) {
+  return $(selector).evaluate(
+    (canvas, [x, y]) =>
+      Array.from(
+        canvas.getContext('2d').getImageData(canvas.width * x, canvas.height * y, 1, 1).data
+      ),
+    [x, y]
+  );
+}
 async function resize(w, h) {
   await page.setViewportSize({ width: w, height: h });
   await page.waitForTimeout(75);
@@ -95,7 +108,8 @@ function probe(file) {
     ],
     { encoding: 'utf8', windowsHide: true }
   );
-  if (run.status !== 0) throw Error(run.stderr || 'ffprobe is required to validate exported media.');
+  if (run.status !== 0)
+    throw Error(run.stderr || 'ffprobe is required to validate exported media.');
   return JSON.parse(run.stdout);
 }
 async function saveMovie(name, w = 720, format = 'mp4', start = 0, end = 9.5, sound = false) {
@@ -109,6 +123,11 @@ async function saveMovie(name, w = 720, format = 'mp4', start = 0, end = 9.5, so
   await page.waitForSelector('#downloadVideo, #content p.warning', { timeout: 85000 });
   if (!(await $('#downloadVideo').isVisible()))
     throw Error('Export failed: ' + (await $('#content').innerText()));
+  assert.equal(await $('.feedback').evaluate((node) => node.open), false);
+  assert.equal(
+    await $('.feedback a').getAttribute('href'),
+    'https://github.com/eeehaule/StepLoupe/issues/new?template=04-feedback.md'
+  );
   const path = await download('#downloadVideo', name);
   const info = probe(path),
     video = info.streams.find((s) => s.codec_type === 'video');
@@ -147,6 +166,16 @@ try {
   await audit('desktop');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'A');
+  await click('#work');
+  await audit('work');
+  assert((await $('#content').textContent()).includes('OpenAI Codex'));
+  assert.deepEqual(await $('#content a').evaluateAll((a) => a.map((el) => el.href)), [
+    'https://github.com/eeehaule',
+    'https://github.com/eeehaule/StepLoupe/issues/new?template=03-role.md',
+    'https://github.com/eeehaule/StepLoupe/issues/new?template=02-collaboration.md',
+  ]);
+  await pressEscape();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'work');
   await $('#help').focus();
   await page.keyboard.press('Enter');
   await $('#panel').waitFor();
@@ -167,8 +196,23 @@ try {
 
   for (const lang of ['en', 'zh']) {
     if (lang === 'zh') await click('#locale');
-    for (const w of [320, 360, 390, 480, 680, 768, 900, 901, 1024, 1366, 1440]) {
+    for (const w of [
+      320, 360, 390, 480, 486, 680, 681, 768, 900, 901, 1024, 1140, 1141, 1279, 1280, 1366, 1440,
+    ]) {
       await resize(w, w > 900 ? 900 : 830);
+      for (const selector of ['.gh', '#work', w <= 900 ? '.entry strong' : '.purpose']) {
+        const b = await $(selector).boundingBox();
+        assert(
+          b && b.y >= 0 && b.y + b.height < 100 && b.x >= 0 && b.x + b.width <= w + 1,
+          selector + ' first view at ' + w
+        );
+      }
+      if (w === 320) {
+        await click('#work');
+        await audit('work ' + lang);
+        assert.equal(await $('#panel').evaluate((el) => el.scrollWidth <= el.clientWidth), true);
+        await pressEscape();
+      }
       if (w === 320) {
         await audit('mobile ' + lang);
         await snap('small-' + lang);
@@ -184,7 +228,28 @@ try {
   await snap('editor-zh');
   check('responsive editing and preview in both languages');
   await click('#locale');
+  await click('[data-layout=overview]');
+  await seek(2);
+  await aimAt('#stage', 0.51, 0.24, ['Shift']);
+  assert.equal(await $('[data-layout=duo]').getAttribute('aria-pressed'), 'true');
+  assert(await $('#compare').isEnabled());
+  assert.equal(await $('.row').count(), 4);
+  const targeted = JSON.parse(
+    await readFile(await projectDownload('#saveEdits', 'shift-click.json'), 'utf8')
+  );
+  assert.equal(targeted.cues[1].t, 2);
+  assert(
+    Math.abs(targeted.cues[1].x - 0.51) < 0.005 && Math.abs(targeted.cues[1].y - 0.24) < 0.005
+  );
+  await aimAt('#stage', 0.31, 0.65, ['Shift']);
+  assert.equal(await $('.row').count(), 4);
+  await click('#undo');
+  assert.equal(await $('.row').count(), 3);
+  assert.equal(await $('[data-layout=overview]').getAttribute('aria-pressed'), 'true');
+  await click('#undo');
+  assert.equal(await $('[data-layout=duo]').getAttribute('aria-pressed'), 'true');
   await seek(0);
+  check('Shift-click adds a focused cue in one undoable action, duplicate time rejected');
   await saveMovie('demo-portrait.mp4', 1080);
   const readCaptions = () => $('.cueText').evaluateAll((fields) => fields.map((el) => el.value));
   const originalCaptions = await readCaptions();
@@ -261,6 +326,19 @@ try {
   await audit('suggestions');
   assert.equal(await $('.results li').count(), 3);
   assert.equal(await $('.results canvas').count(), 3);
+  const firstThumb = $('.results canvas').first();
+  const initial = await firstThumb.evaluate((el) => el.toDataURL());
+  assert(await $('#resetAim').isDisabled());
+  await $('#reviewFrame').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  assert(!(await $('#resetAim').isDisabled()));
+  assert.notEqual(await firstThumb.evaluate((el) => el.toDataURL()), initial);
+  await click('#resetAim');
+  assert.equal(await firstThumb.evaluate((el) => el.toDataURL()), initial);
+  // Set a known crop in the review UI. The yellow border and projected location
+  // of the mask must not depend on how automatic detection evolves.
+  await aimAt('#reviewFrame', 0.1, 460 / 900);
+  assert(!(await $('#resetAim').isDisabled()));
   await click('.results li:nth-child(2) button');
   for (const box of await $('.results input').all()) await box.uncheck();
   assert(await $('#applySuggestions').isDisabled());
@@ -271,6 +349,13 @@ try {
   assert.equal(await $('.row').count(), 4);
   await click('#redo');
   assert.equal(await $('.row').count(), 3);
+  const applied = JSON.parse(
+    await readFile(await projectDownload('#saveEdits', 'applied.json'), 'utf8')
+  );
+  assert(
+    Math.abs(applied.cues[0].x - 0.1) < 0.005 && Math.abs(applied.cues[0].y - 460 / 900) < 0.005
+  );
+  assert.deepEqual(Object.keys(applied.cues[0]).sort(), ['t', 'text', 'x', 'y', 'z']);
   check('three suggested stops and restoration after applying them');
   const baseline = await saveMovie('unmasked.mp4', 720, 'mp4', 0.1, 1.5);
   await click('#mask');
@@ -279,6 +364,15 @@ try {
   await snap('masks');
   assert.equal(await $('#maskCount').textContent(), '1');
   await click('#maskDone');
+  await click('#find');
+  await $('#reviewFrame').waitFor();
+  // The source point is covered in both the overview and a re-aimed crop.
+  await aimAt('#reviewFrame', 0.11, 0.47);
+  assert.deepEqual(await pixel('#reviewFrame', 0.11, 0.47), [9, 20, 27, 255]);
+  assert.deepEqual(await pixel('.results li:first-child canvas', 0.39, 0.5), [9, 20, 27, 255]);
+  await pressEscape();
+  assert.equal(await $('#maskCount').textContent(), '1');
+  check('suggestion correction, exact reset, both masked review surfaces, cancel');
   const hidden = await saveMovie('masked.mp4', 720, 'mp4', 0.1, 1.5);
   function extract(path, t) {
     const frame = spawnSync(
@@ -335,7 +429,10 @@ try {
   }
   check('full view and close-up both mask fixture pixels');
   const old = await $('#filename').textContent();
-  await openFile({ name: 'damaged.mp4', mimeType: 'video/mp4', buffer: Buffer.from('broken') }, true);
+  await openFile(
+    { name: 'damaged.mp4', mimeType: 'video/mp4', buffer: Buffer.from('broken') },
+    true
+  );
   await $('#toast.error').waitFor();
   assert.equal(await $('#filename').textContent(), old);
   await openFile('assets/fieldprint.mp4', true);
@@ -347,6 +444,32 @@ try {
   assert.equal(await $('.row').count(), 2);
   await saveMovie('hand-framed.webm', 720, 'webm', 1, 3.7);
   check('corrupt input preserved old work, local import, manual reframing and shortcut');
+  await click('#project');
+  await click('#selectionExample');
+  await click('#decline');
+  assert.equal(await $('#filename').textContent(), 'fieldprint.mp4');
+  assert.equal(await $('.row').count(), 2);
+  await click('#project');
+  await click('#selectionExample');
+  await click('#accept');
+  await $('#applySuggestions').waitFor();
+  assert.equal(await $('#filename').textContent(), 'Selection.mp4');
+  assert.equal(await $('.results li').count(), 3);
+  await pressEscape();
+  assert.equal(await $('.row').count(), 1);
+  await click('#project');
+  await click('#exampleAgain');
+  await page.waitForFunction(
+    () => document.querySelector('#filename').textContent === 'Fieldprint.mp4'
+  );
+  assert.equal(await $('.row').count(), 3);
+  await page.goto(base + '?example=selection&lang=zh');
+  await $('#applySuggestions').waitFor();
+  assert.equal(await $('.results li').count(), 3);
+  assert.equal(await $('.row').count(), 1);
+  await click('#applySuggestions');
+  assert.equal(await $('.row').count(), 3);
+  check('built-in sign-up example, canceled replacement, draft and direct link');
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
   console.log('Accessibility findings', JSON.stringify(findings));

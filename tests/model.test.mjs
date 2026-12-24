@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   makeProject,
   parseProject,
+  restoreProject,
   cue,
   contain,
   activeIndex,
@@ -22,6 +23,31 @@ import { analyzeChange, proposeCues } from '../src/detect.mjs';
 const meta = { width: 1920, height: 1080, duration: 11.1 };
 const near = (a, b) => assert(Math.abs(a - b) < 1e-5, a + ' differs from ' + b);
 const p0 = () => makeProject(meta);
+test('legacy offsets migrate only on the matching file and preserve caption boundaries', () => {
+  const actual = { ...meta, duration: 5, origin: 2 };
+  const old = {
+    ...makeProject({ ...meta, duration: 7 }),
+    identity: 'same source',
+    start: 2.5,
+    end: 6.5,
+  };
+  old.cues[0].text = 'Begin';
+  old.cues.push({ ...old.cues[0], t: 4.25, text: 'Continue' });
+  const load = (id = 'same source') => restoreProject(JSON.stringify(old), actual, id);
+  assert.throws(() => load('other'), /wrongSource/);
+  const { project, rebased } = load();
+  assert.equal(rebased, true);
+  assert.deepEqual([project.start, project.end, project.cues[1].t], [0.5, 4.5, 2.25]);
+  assert(subtitles(project).includes('00:00:01,750 --> 00:00:04,000'));
+  assert.deepEqual(restoreProject(JSON.stringify(project), actual, 'same source'), {
+    project,
+    rebased: false,
+  });
+  old.cues[1].t = 1.3;
+  assert.throws(() => load(), /timelineConflict/);
+  delete old.identity;
+  assert.throws(() => load(), /wrongSource/);
+});
 test('normalized coordinates stay in bounds for wide, tall and odd pixel sizes', () => {
   for (const [w, h] of [
     [1, 1],
@@ -117,7 +143,8 @@ test('project loader admits known fields only and rejects mismatched sources', (
     { cues: [{ ...cue(), x: undefined }] },
   ])
     assert.throws(() => parseProject(JSON.stringify({ ...p, ...x }), meta));
-  for (const x of ['{', 'null', '{}', ' '.repeat(200001)]) assert.throws(() => parseProject(x, meta));
+  for (const x of ['{', 'null', '{}', ' '.repeat(200001)])
+    assert.throws(() => parseProject(x, meta));
 });
 test('caption export clips and rebases with SRT times and escapes tag delimiters', () => {
   const p = p0();
@@ -137,7 +164,8 @@ test('timestamp entry accepts concise seconds and decimal comma', () => {
   assert.equal(parseTime('1:22.45'), 82.45);
   assert.equal(parseTime('5,3'), 5.3);
   assert.equal(timecode(85.23, true), '01:25.23');
-  for (const x of ['1:60', '-4', 'Infinity', '2:3:02', '', '2a']) assert(Number.isNaN(parseTime(x)));
+  for (const x of ['1:60', '-4', 'Infinity', '2:3:02', '', '2a'])
+    assert(Number.isNaN(parseTime(x)));
 });
 test('history is bounded, does not record no-ops, and branches after undo', () => {
   const h = new History(2);

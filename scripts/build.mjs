@@ -1,10 +1,11 @@
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const get = (path) => readFile(path, 'utf8');
-const [html, css, mp4, license, mpl, pkg, dep] = await Promise.all([
+const [html, css, mp4, selection, license, mpl, pkg, dep] = await Promise.all([
   get('src/index.html'),
   get('src/style.css'),
   readFile('assets/fieldprint.mp4'),
+  readFile('demo/selection.mp4'),
   get('LICENSE'),
   get('licenses/MPL-2.0.txt'),
   get('package.json'),
@@ -35,6 +36,7 @@ const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const single = html
   .replace('/*STYLE*/', () => css)
   .replace('/*SAMPLE*/', () => mp4.toString('base64'))
+  .replace('/*SELECTION*/', () => selection.toString('base64'))
   .replace('/*NOTICES*/', () => legal)
   .replace('/*APP*/', () => script);
 await mkdir('docs', { recursive: true });
@@ -43,5 +45,5 @@ await writeFile('docs/.nojekyll', '');
 console.log(
   'docs/index.html • ' +
     Buffer.byteLength(single).toLocaleString('en') +
-    ' bytes, including demo and licenses.'
+    ' bytes, including both examples and licenses.'
 );

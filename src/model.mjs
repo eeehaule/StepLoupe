@@ -53,7 +53,13 @@ export function parseTime(value) {
   if (!match || (match[1] && Number(match[2]) >= 60)) return NaN;
   return Number(match[1] || 0) * 60 + Number(match[2]) + Number('0.' + (match[3] || 0));
 }
-export const cue = (t = 0, x = 0.5, y = 0.5, z = 3.2, text = '') => ({ t: round(t), x, y, z, text });
+export const cue = (t = 0, x = 0.5, y = 0.5, z = 3.2, text = '') => ({
+  t: round(t),
+  x,
+  y,
+  z,
+  text,
+});
 export function makeProject(meta, sampleCopy) {
   const { width, height, duration } = meta;
   return {
@@ -138,7 +144,11 @@ export function setTarget(c, ux, uy) {
 export function addCue(p, t, point) {
   if (p.cues.length >= MAX_CUES) return -1;
   t = round(t);
-  if (t < 0 || t > p.source.duration - 0.04 || p.cues.some((c) => Math.abs(c.t - t) < MIN_GAP - 0.0001))
+  if (
+    t < 0 ||
+    t > p.source.duration - 0.04 ||
+    p.cues.some((c) => Math.abs(c.t - t) < MIN_GAP - 0.0001)
+  )
     return -1;
   const j = activeIndex(p.cues, t);
   const prev = p.cues[j];
@@ -169,7 +179,8 @@ export function maskFrom(a, b) {
   if (w < 0.003 || h < 0.003) return null;
   return { x, y, w, h };
 }
-export const within = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+export const within = (v, lo, hi) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const textOK = (s, max) => typeof s === 'string' && s.length <= max && !/[\u0000-\u001f]/.test(s);
 function expect(truth) {
   if (!truth) throw Error('invalidProject');
@@ -200,7 +211,9 @@ export function parseProject(json, meta) {
   expect(Array.isArray(p.cues) && p.cues.length > 0 && p.cues.length <= MAX_CUES);
   expect(Array.isArray(p.masks) && p.masks.length <= MAX_MASKS);
   const cues = p.cues.map((c, i) => {
-    expect(c && textOK(c.text, 96) && within(c.z, 1.1, 9) && within(c.x, 0, 1) && within(c.y, 0, 1));
+    expect(
+      c && textOK(c.text, 96) && within(c.z, 1.1, 9) && within(c.x, 0, 1) && within(c.y, 0, 1)
+    );
     expect(!i ? c.t === 0 : within(c.t, p.cues[i - 1].t + MIN_GAP - 0.0001, meta.duration - 0.039));
     return cue(c.t, c.x, c.y, c.z, c.text);
   });
@@ -227,6 +240,37 @@ export function parseProject(json, meta) {
     masks,
   };
 }
+// 1.0 used container timestamps even if the first frame was several seconds
+// into the file. Migrate only a matching recording and re-validate all fields.
+// Reject an impossible edit instead of silently dropping or merging captions.
+export function restoreProject(json, meta, fileIdentity) {
+  if (typeof json !== 'string' || json.length > 200000) throw Error('invalidProject');
+  let info;
+  try {
+    info = JSON.parse(json);
+  } catch {
+    throw Error('invalidProject');
+  }
+  if (info?.identity && info.identity !== fileIdentity) throw Error('wrongSource');
+  const oldDuration = meta.duration + meta.origin;
+  const rebase =
+    !!fileIdentity &&
+    info?.identity === fileIdentity &&
+    meta.origin > 0.02 &&
+    Math.abs(info.source?.duration - meta.duration) > 0.02 &&
+    Math.abs(info.source?.duration - oldDuration) < 0.001;
+  if (!rebase) return { project: parseProject(json, meta), rebased: false };
+  const project = parseProject(json, { ...meta, duration: round(oldDuration, 5) });
+  project.source.duration = meta.duration;
+  project.start = Math.max(0, round(project.start - meta.origin, 5));
+  project.end = Math.min(meta.duration, round(project.end - meta.origin, 5));
+  for (const c of project.cues.slice(1)) c.t = round(c.t - meta.origin);
+  try {
+    return { project: parseProject(JSON.stringify(project), meta), rebased: true };
+  } catch {
+    throw Error('timelineConflict');
+  }
+}
 export function subtitles(p) {
   const ts = (t) => {
     const time = Math.round(Math.max(0, t) * 1000),
@@ -248,7 +292,9 @@ export function subtitles(p) {
     const body = c.text.trim().replace(/[<>]/g, (c) => (c === '<' ? '‹' : '›'));
     if (to > from && body)
       lines.push(
-        [String(lines.length + 1), ts(from - p.start) + ' --> ' + ts(to - p.start), body].join('\r\n')
+        [String(lines.length + 1), ts(from - p.start) + ' --> ' + ts(to - p.start), body].join(
+          '\r\n'
+        )
       );
   });
   return lines.join('\r\n\r\n') + (lines.length ? '\r\n' : '');

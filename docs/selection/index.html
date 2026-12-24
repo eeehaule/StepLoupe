@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob: data:; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>StepLoupe · Finding a click with no cursor</title>
+    <meta
+      name="description"
+      content="Compare two real exports from one simulated sign-up table, then run the same recording in the local StepLoupe editor."
+    />
+    <meta property="og:title" content="StepLoupe · Finding a click with no cursor" />
+    <meta
+      property="og:description"
+      content="Two exports, one 9-second recording. Pause on Filter, Select all or Export to compare the close-ups."
+    />
+    <meta property="og:image" content="https://eeehaule.github.io/StepLoupe/selection/poster.png" />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%2307534a'/%3E%3Crect x='6' y='7' width='20' height='14' rx='2' stroke='white' fill='none' stroke-width='2.5'/%3E%3Crect x='13' y='16' width='17' height='13' rx='3' fill='%23ffbf47'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --ink: #122e32;
+        --muted: #476367;
+        --green: #07534a;
+        --gold: #ffc363;
+        --rule: #c8d6d4;
+        --paper: #f6f8f6;
+        font:
+          100%/1.55 'Segoe UI Variable Text',
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      a {
+        color: var(--green);
+        text-underline-offset: 0.22em;
+      }
+      button,
+      a,
+      input {
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #1b77c5;
+        outline-offset: 3px;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      button:disabled,
+      input:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      svg {
+        display: block;
+        flex-shrink: 0;
+      }
+      header,
+      main,
+      footer {
+        width: min(1140px, 91%);
+        margin-inline: auto;
+      }
+      header,
+      nav,
+      .brand,
+      .cta,
+      .controls,
+      .more,
+      .credits {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        padding-block: 18px;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--rule);
+      }
+      nav {
+        gap: 24px;
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+      nav a,
+      .brand,
+      .cta {
+        text-decoration: none;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      #language {
+        min-height: 42px;
+        min-width: 44px;
+        text-decoration: underline;
+        text-underline-offset: 0.22em;
+      }
+      .brand {
+        gap: 9px;
+        font-size: 1.26rem;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+        color: var(--ink);
+      }
+      .brand svg {
+        width: 33px;
+      }
+      .cta {
+        background: var(--green);
+        color: #fff;
+        font-weight: 650;
+        border-radius: 8px;
+        gap: 12px;
+        width: fit-content;
+        padding: 10px 17px;
+        justify-content: center;
+        min-height: 44px;
+      }
+      .cta:hover {
+        background: #093c36;
+        text-decoration: none;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+        align-items: center;
+        gap: 24px clamp(32px, 5vw, 78px);
+        grid-template-areas: 'intro film' 'steps film' 'try film';
+        padding: clamp(28px, 5vh, 64px) 0;
+      }
+      .intro {
+        grid-area: intro;
+        align-self: end;
+      }
+      .kicker,
+      .readout,
+      time,
+      .scores b,
+      .count {
+        font-family: Consolas, 'SFMono-Regular', Menlo, 'Microsoft YaHei', monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      .kicker {
+        font-weight: 700;
+        color: var(--green);
+        font-size: 0.78rem;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .kicker::before {
+        content: '';
+        width: 25px;
+        height: 4px;
+        background: #e79924;
+      }
+      h1 {
+        font-size: clamp(2.2rem, 4vw, 3.65rem);
+        line-height: 1.08;
+        font-weight: 750;
+        margin: 15px 0;
+        letter-spacing: -0.046em;
+        text-wrap: balance;
+      }
+      h1 em {
+        color: var(--green);
+        font-style: normal;
+      }
+      :lang(zh-CN) h1 {
+        font-size: clamp(2.28rem, 3.8vw, 3.45rem);
+        line-height: 1.22;
+        letter-spacing: -0.045em;
+      }
+      .intro p:last-child {
+        color: var(--muted);
+        max-width: 43ch;
+        font-size: 1.04rem;
+        line-height: 1.6;
+      }
+      .steps {
+        grid-area: steps;
+        align-self: center;
+      }
+      .steps h2 {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 9px;
+      }
+      .jumps {
+        display: grid;
+        gap: 5px;
+      }
+      .jumps button {
+        display: grid;
+        grid-template-columns: 40px 1fr auto;
+        align-items: center;
+        text-align: left;
+        padding: 11px 13px;
+        gap: 13px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        min-height: 56px;
+        background: #e9eeec;
+      }
+      .jumps button:hover {
+        border-color: #859f9b;
+      }
+      .jumps button[aria-pressed='true'] {
+        color: white;
+        background: var(--green);
+      }
+      .jumps button[aria-pressed='true'] .count,
+      .jumps button[aria-pressed='true'] time {
+        color: var(--gold);
+      }
+      .count {
+        text-align: center;
+        font-weight: 700;
+        color: var(--green);
+      }
+      time {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .try {
+        grid-area: try;
+        align-self: start;
+      }
+      .try a {
+        font-weight: 650;
+      }
+      .try p {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-top: 6px;
+      }
+      figure {
+        grid-area: film;
+        width: 100%;
+        max-width: min(625px, 81vh);
+        justify-self: center;
+      }
+      .player {
+        background: #0c1f28;
+        border: 1px solid #233a40;
+        border-radius: 18px;
+        color: #fff;
+        overflow: hidden;
+        box-shadow: 0 12px 30px #162e2f0f;
+      }
+      .player:focus-within {
+        outline-offset: 3px;
+      }
+      .player:fullscreen {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 0;
+        border-radius: 0;
+      }
+      .player:fullscreen .screen {
+        width: min(100vw, 112.5vh);
+      }
+      .screen {
+        position: relative;
+      }
+      video {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 9/8;
+        background: #142935;
+      }
+      .scores {
+        position: absolute;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        inset: 0 0 auto;
+        height: 16%;
+        pointer-events: none;
+      }
+      .scores div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        margin: 0 9%;
+        border-bottom: 1px solid #fff3;
+      }
+      .scores span {
+        font-size: clamp(0.8rem, 1.15vw, 1.03rem);
+        font-weight: 650;
+      }
+      .scores b {
+        font-size: clamp(1.08rem, 1.7vw, 1.5rem);
+      }
+      .scores div:last-child b {
+        color: var(--gold);
+      }
+      .controls {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 12%;
+        padding-inline: 2.6%;
+        gap: 6px;
+      }
+      .controls button {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        border-radius: 7px;
+      }
+      .controls button:enabled:hover {
+        background: #ffffff21;
+      }
+      .controls button:focus-visible,
+      input[type='range']:focus-visible {
+        outline-color: var(--gold);
+        outline-offset: 0;
+      }
+      .controls svg {
+        width: 20px;
+        height: 20px;
+      }
+      .controls input {
+        min-width: 32px;
+        flex: 1;
+        width: 0;
+        margin: 0 6px;
+        cursor: pointer;
+        accent-color: var(--gold);
+        height: 34px;
+      }
+      .readout {
+        font-size: 0.88rem;
+      }
+      figcaption {
+        padding: 11px 3px 0;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      #error {
+        padding-top: 8px;
+        color: #8d2a1e;
+      }
+      .about {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(32px, 6vw, 90px);
+        border-top: 1px solid var(--rule);
+        padding: 36px 0;
+      }
+      .about h2 {
+        font-size: 1.38rem;
+        letter-spacing: -0.02em;
+        line-height: 1.3;
+        margin-bottom: 10px;
+      }
+      .about p,
+      footer {
+        color: var(--muted);
+      }
+      .more {
+        gap: 10px 22px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        font-weight: 600;
+      }
+      .credits {
+        gap: 14px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        font-size: 0.88rem;
+        padding: 20px 0 30px;
+      }
+      .credits a {
+        font-weight: 650;
+      }
+      @media (max-width: 1050px) and (min-width: 851px) {
+        .hero {
+          grid-template-columns: 0.92fr 1.08fr;
+          gap: 18px 30px;
+        }
+        .jumps button {
+          padding: 8px 9px;
+          gap: 8px;
+          min-height: 46px;
+        }
+        .intro p:last-child {
+          font-size: 0.96rem;
+        }
+        h1 {
+          font-size: 2.4rem;
+        }
+      }
+      @media (max-width: 850px) {
+        header,
+        main,
+        footer {
+          width: min(620px, 92%);
+        }
+        header {
+          padding-block: 10px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          grid-template-areas: 'intro' 'film' 'steps' 'try';
+          gap: 17px;
+          padding: 23px 0 30px;
+        }
+        h1,
+        :lang(zh-CN) h1 {
+          font-size: clamp(1.94rem, 7.6vw, 2.68rem);
+          line-height: 1.14;
+          margin: 9px 0;
+        }
+        .intro p:last-child {
+          font-size: 0.96rem;
+          max-width: none;
+        }
+        .jumps {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .jumps button {
+          grid-template-columns: 1fr;
+          justify-items: center;
+          gap: 2px;
+          padding: 9px 2px;
+          text-align: center;
+          font-size: 0.9rem;
+        }
+        .jumps .count {
+          display: none;
+        }
+        .jumps time {
+          font-size: 0.78rem;
+        }
+        .steps h2,
+        .try p {
+          font-size: 0.85rem;
+        }
+        .try {
+          padding-top: 2px;
+        }
+        .about {
+          grid-template-columns: 1fr;
+          gap: 26px;
+          padding: 27px 0;
+          font-size: 0.95rem;
+        }
+        .about h2 {
+          font-size: 1.22rem;
+        }
+        figure {
+          max-width: none;
+        }
+        nav {
+          gap: 16px;
+        }
+      }
+      @media (max-width: 560px) {
+        nav {
+          gap: 6px;
+        }
+        nav .repo {
+          font-size: 0.83rem;
+        }
+        nav .repo span {
+          display: none;
+        }
+        .brand {
+          gap: 6px;
+          font-size: 1.07rem;
+        }
+        .brand svg {
+          width: 28px;
+        }
+        .cta {
+          padding: 7px 11px;
+          font-size: 0.88rem;
+          gap: 7px;
+          min-height: 40px;
+        }
+        .kicker {
+          font-size: 0.71rem;
+        }
+        .hero {
+          padding-top: 18px;
+          gap: 14px;
+        }
+        .intro p:last-child,
+        figcaption {
+          font-size: 0.875rem;
+          line-height: 1.5;
+        }
+        .controls {
+          gap: 0;
+          height: max(12%, 38px);
+          padding-inline: 1%;
+        }
+        .controls button {
+          width: 34px;
+          height: 36px;
+        }
+        .controls input {
+          margin: 0 6px;
+          height: 29px;
+        }
+        .controls svg {
+          width: 17px;
+          height: 17px;
+        }
+        .readout {
+          font-size: 0.77rem;
+        }
+        .player {
+          border-radius: 12px;
+        }
+      }
+      @media (max-width: 365px) {
+        .brand {
+          font-size: 0.95rem;
+        }
+        nav {
+          gap: 5px;
+        }
+        #language {
+          min-width: 36px;
+        }
+        .cta {
+          font-size: 0.8rem;
+          padding: 7px 9px;
+        }
+        .cta svg {
+          display: none;
+        }
+        h1,
+        :lang(zh-CN) h1 {
+          font-size: 1.74rem;
+        }
+        .readout {
+          font-size: 0.72rem;
+        }
+        .jumps button {
+          font-size: 0.82rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" id="home" href="../index.html"
+        ><svg aria-hidden="true" viewBox="0 0 36 36" width="32" height="32">
+          <rect width="36" height="36" rx="10" fill="#07534a" />
+          <rect
+            x="6"
+            y="7"
+            width="20"
+            height="14"
+            rx="2"
+            fill="none"
+            stroke="white"
+            stroke-width="2.5"
+          />
+          <rect x="13" y="16" width="17" height="13" rx="3" fill="#ffbf47" />
+          <path d="m19 19 6 3.5-6 3.5z" fill="#16362f" /></svg
+        >StepLoupe</a
+      >
+      <nav>
+        <a class="repo" href="https://github.com/eeehaule/StepLoupe">GitHub<span> ↗</span></a>
+        <button id="language" lang="zh-CN">中文</button>
+        <a class="cta trial" href="../index.html?example=selection"
+          ><span data-copy="trial">Try this clip</span
+          ><svg
+            width="16"
+            height="16"
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M2 10h15M10 3l7 7-7 7" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="headline">
+        <div class="intro">
+          <p class="kicker" data-copy="topic">9-second test · Auto framing</p>
+          <h1 id="headline">
+            <span data-copy="first">No cursor.</span><br /><em data-copy="second"
+              >Where’s the click?</em
+            >
+          </h1>
+          <p data-copy="summary">
+            One simulated sign-up table, three actions. Watch the bottom close-up in each export.
+            Both versions chose their own shots.
+          </p>
+        </div>
+        <figure>
+          <div class="player" id="player">
+            <div class="screen">
+              <video
+                controls
+                muted
+                playsinline
+                preload="metadata"
+                id="video"
+                poster="poster.png"
+                src="compare.mp4"
+                width="1080"
+                height="960"
+                aria-describedby="description"
+                aria-label="Synchronized comparison of two silent exports"
+              ></video>
+              <div class="scores">
+                <div><span>v1.0.0</span><b>1 / 3</b></div>
+                <div><span>v1.1.0</span><b>3 / 3</b></div>
+              </div>
+              <div class="controls" hidden>
+                <button id="play" aria-label="Play">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path id="mark" d="M6 3v18l15-9z" />
+                  </svg>
+                </button>
+                <button id="restart" aria-label="Play from start">
+                  <svg
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    fill="none"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 3v7h7M3 10a9 9 0 1 1 1 7" />
+                  </svg>
+                </button>
+                <input
+                  id="seek"
+                  type="range"
+                  min="0"
+                  max="9"
+                  step="0.03333333333333333"
+                  value="4.6"
+                  aria-label="Scrub comparison"
+                />
+                <span class="readout" id="clock">04.60 / 09</span>
+                <button id="expand" aria-label="Full screen" hidden>
+                  <svg
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <figcaption id="description">
+            Select all. The old close-up is on Export. The new one shows the checkbox before the
+            rows change.
+          </figcaption>
+          <p id="error" hidden role="status" data-copy="failed">
+            Playback is unavailable here. The still shows Select all. Open the original clip in a
+            desktop browser.
+          </p>
+        </figure>
+        <div class="steps">
+          <h2 data-copy="jump">Pause just before an action</h2>
+          <div class="jumps">
+            <button aria-pressed="false">
+              <span class="count">01</span><strong data-copy="filter">Filter</strong
+              ><time datetime="PT1.75S">01.75</time>
+            </button>
+            <button aria-pressed="true">
+              <span class="count">02</span><strong data-copy="all">Select all</strong
+              ><time datetime="PT4.75S">04.75</time>
+            </button>
+            <button aria-pressed="false">
+              <span class="count">03</span><strong data-copy="export">Export</strong
+              ><time datetime="PT7.75S">07.75</time>
+            </button>
+          </div>
+        </div>
+        <div class="try">
+          <a class="trial" href="../index.html?example=selection" data-copy="run"
+            >Run the same clip in StepLoupe →</a
+          >
+          <p data-copy="review">
+            The editor analyzes the original on your device. Click the preview to correct a shot
+            before applying it.
+          </p>
+        </div>
+      </section>
+      <section class="about">
+        <div>
+          <h2 data-copy="count">What does 3 / 3 mean?</h2>
+          <p data-copy="method">
+            We checked whether the center of each control was in the close-up just before its
+            action. The left export caught only Export. The right caught all three. This measures
+            framing on one example. It can’t tell you how readable a label is.
+          </p>
+          <div class="more">
+            <a
+              id="raw"
+              href="https://github.com/eeehaule/StepLoupe/raw/refs/heads/main/demo/selection.mp4"
+              data-copy="original"
+              >Original MP4</a
+            ><a
+              href="https://github.com/eeehaule/StepLoupe/blob/main/tests/selection.test.mjs"
+              data-copy="tests"
+              >See the test ↗</a
+            >
+          </div>
+        </div>
+        <div>
+          <h2 data-copy="how">What changed?</h2>
+          <p data-copy="reason">
+            The new detector looks for small changes, like a checkbox filling in, even if a whole
+            table changes too. With no visible change or pointer, it can still miss a step.
+            Shift-click the source to add one by hand.
+          </p>
+          <div class="more">
+            <a
+              href="https://github.com/eeehaule/StepLoupe/blob/main/src/detect.mjs"
+              data-copy="source"
+              >Read the code ↗</a
+            ><a href="https://github.com/eeehaule/StepLoupe" data-copy="repo"
+              >StepLoupe on GitHub ↗</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="credits">
+        <div>
+          <a href="https://github.com/eeehaule">@eeehaule</a> ·
+          <span data-copy="credit">Built with OpenAI Codex</span>
+        </div>
+        <div>
+          <a
+            href="https://github.com/eeehaule/StepLoupe/issues/new?template=03-role.md"
+            data-copy="role"
+            >Share a role</a
+          >
+          ·
+          <a
+            href="https://github.com/eeehaule/StepLoupe/issues/new?template=02-collaboration.md"
+            data-copy="project"
+            >Discuss a project</a
+          ><br /><span data-copy="public"
+            >Public GitHub issues. Sign-in required. Omit private details.</span
+          >
+        </div>
+      </div>
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const labels = {
+        trial: '试用这段录屏',
+        topic: '9 秒演示 · 自动取景',
+        first: '录屏里没有鼠标，',
+        second: '怎么找对按钮？',
+        summary: '用两个版本剪同一段模拟报名录屏。看下方的特写，两次导出都直接采用了自动取景建议。',
+        jump: '选一步，停在操作发生前',
+        filter: '筛选待确认',
+        all: '全选本页',
+        export: '导出所选',
+        run: '去 StepLoupe 里复现这三步 →',
+        review: '编辑器会在本机分析原片。选中建议后，点大图就能调整取景，确认后再采用。',
+        count: '3 / 3 怎么算？',
+        method:
+          '在原片每次操作前的最后一帧，检查按钮或复选框的中心是否落在特写里。左边只拍到了「导出所选」，右边三步都拍到了。这里只统计这一段录屏的取景，文字能否看清还要看成片。',
+        how: '为什么能找到「全选」？',
+        reason:
+          '勾选「全选本页」后，整张表会跟着变。新版会留意复选框本身的小变化。没有鼠标，也没有可见变化时，仍可能漏掉操作。按住 Shift 点击原片，可以手动补上这一步。',
+        source: '查看取景代码 ↗',
+        original: '查看原片 MP4',
+        tests: '查看测试 ↗',
+        repo: '去 GitHub 看项目 ↗',
+        credit: '与 OpenAI Codex 协作完成',
+        role: '提供岗位',
+        project: '洽谈项目',
+        public: '需登录 GitHub，留言公开，请勿附上私人信息。',
+        failed: '此处无法播放，静帧展示的是「全选本页」。可下载原片并用桌面浏览器打开。',
+      };
+      const descriptions = [
+        [
+          'Filter. The left close-up stays on Export. The right one frames the Pending tab.',
+          '筛选待确认。左边停在「导出所选」，右边对准「待确认」标签。',
+        ],
+        [
+          $('description').textContent,
+          '全选本页。左边仍是「导出所选」，右边在表格变化前就对准了复选框。',
+        ],
+        [
+          'Export. Both close-ups show the Export button at the top right.',
+          '导出所选。两个版本都拍到了右上角的导出按钮。',
+        ],
+      ];
+      const video = $('video'),
+        seek = $('seek'),
+        player = $('player');
+      const buttons = Array.from(document.querySelectorAll('.jumps button'));
+      const translations = Array.from(document.querySelectorAll('[data-copy]'), (el) => [
+        el,
+        el.textContent,
+        labels[el.dataset.copy],
+      ]);
+      const lang = new URLSearchParams(location.search).get('lang');
+      let zh = lang === 'zh' || (lang !== 'en' && /^zh/i.test(navigator.language));
+      let active = -1,
+        pending = 1,
+        ready = false;
+      const tip = (el, label) => {
+        el.title = label;
+        el.setAttribute('aria-label', label);
+      };
+      const choose = (en, cn) => (zh ? cn : en);
+      function refresh() {
+        const paused = video.paused;
+        tip($('play'), paused ? choose('Play', '播放') : choose('Pause', '暂停'));
+        $('mark').setAttribute('d', paused ? 'M6 3v18l15-9z' : 'M5 4h5v16H5zM14 4h5v16h-5z');
+        tip(
+          $('expand'),
+          document.fullscreenElement
+            ? choose('Exit full screen', '退出全屏')
+            : choose('Full screen', '全屏')
+        );
+      }
+      function sync() {
+        const t = ready ? Math.min(9, video.currentTime) : 4.6;
+        const selected = Math.min(2, Math.floor(t / 3));
+        seek.value = String(t);
+        $('clock').textContent = t.toFixed(2).padStart(5, '0') + ' / 09';
+        seek.setAttribute('aria-valuetext', t.toFixed(2) + choose(' seconds', ' 秒'));
+        if (active !== selected) {
+          active = selected;
+          buttons.forEach((el, i) => el.setAttribute('aria-pressed', String(i === active)));
+          $('description').textContent = descriptions[active][Number(zh)];
+        }
+      }
+      function localize() {
+        document.documentElement.lang = zh ? 'zh-CN' : 'en';
+        document.title = choose(
+          'StepLoupe · Finding a click with no cursor',
+          'StepLoupe · 录屏里没有鼠标，怎么找对按钮？'
+        );
+        translations.forEach(([el, en, cn]) => {
+          el.textContent = choose(en, cn);
+        });
+        $('language').textContent = choose('中文', 'EN');
+        $('language').lang = choose('zh-CN', 'en');
+        tip($('language'), choose('切换到中文', 'Switch to English'));
+        tip($('restart'), choose('Play from start', '从头播放'));
+        seek.setAttribute('aria-label', choose('Scrub comparison', '拖动对比进度'));
+        video.setAttribute(
+          'aria-label',
+          choose('Synchronized comparison of two silent exports', '两个版本无声成片的同步对比')
+        );
+        const suffix = '?lang=' + (zh ? 'zh' : 'en');
+        $('home').href = $('home').getAttribute('href').split('?')[0] + suffix;
+        document
+          .querySelectorAll('.trial')
+          .forEach((a) => (a.href = $('home').getAttribute('href') + '&example=selection'));
+        active = -1;
+        refresh();
+        sync();
+      }
+      $('language').onclick = () => {
+        zh = !zh;
+        localize();
+        if (location.protocol === 'https:')
+          history.replaceState(null, '', '?lang=' + (zh ? 'zh' : 'en'));
+      };
+      function jump(i) {
+        video.pause();
+        pending = i;
+        // Each source action is at 1.75 + 3i. Stop 150 ms early so even the
+        // 24-to-30 fps conversion cannot reveal the changed control yet.
+        if (ready) video.currentTime = 1.6 + i * 3;
+        sync();
+      }
+      buttons.forEach((button, i) => (button.onclick = () => jump(i)));
+      function start() {
+        ready = true;
+        jump(pending);
+      }
+      function failure() {
+        $('error').hidden = false;
+        video.hidden = true;
+        if (!$('fallback')) {
+          const poster = document.createElement('img');
+          poster.id = 'fallback';
+          poster.alt = video.getAttribute('aria-label');
+          poster.src = video.poster;
+          poster.style.cssText = 'display:block;width:100%;aspect-ratio:9/8';
+          video.after(poster);
+        }
+        document.querySelector('.controls').hidden = true;
+        buttons.forEach((b) => (b.disabled = true));
+        ready = false;
+        sync();
+      }
+      const play = async () => {
+        try {
+          await video.play();
+        } catch (e) {
+          if (e.name !== 'AbortError') failure();
+        }
+      };
+      $('play').onclick = () => (video.paused ? play() : video.pause());
+      $('restart').onclick = () => {
+        video.currentTime = 0;
+        play();
+      };
+      seek.oninput = () => {
+        video.pause();
+        video.currentTime = Number(seek.value);
+        sync();
+      };
+      $('expand').hidden = !document.fullscreenEnabled;
+      $('expand').onclick = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await player.requestFullscreen();
+        } catch {
+          $('expand').hidden = true;
+        }
+      };
+      document.addEventListener('fullscreenchange', refresh);
+      for (const e of ['play', 'pause', 'ended']) video.addEventListener(e, refresh);
+      for (const e of ['timeupdate', 'seeked', 'ended']) video.addEventListener(e, sync);
+      video.controls = false;
+      document.querySelector('.controls').hidden = false;
+      localize();
+      video.addEventListener('error', failure);
+      if (video.error) failure();
+      else if (video.readyState >= 1) start();
+      else video.addEventListener('loadedmetadata', start, { once: true });
+    </script>
+  </body>
+</html>

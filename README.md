@@ -2,23 +2,31 @@
 
 **Turn a desktop recording into a phone-friendly tutorial.** Keep the whole screen visible and link each action to a magnified close-up below it.
 
-[**Try the editor**](https://eeehaule.github.io/StepLoupe/) · [Download the offline HTML](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
+[**Try the editor**](https://eeehaule.github.io/StepLoupe/?lang=en) · [9-second comparison](https://eeehaule.github.io/StepLoupe/selection/?lang=en) · [Download the offline HTML](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
 
 [![A small palette button, a stamp switch and a save button shown in the full desktop recording and the actual vertical export](assets/preview.gif)](https://eeehaule.github.io/StepLoupe/)
 
 The animation pairs the original [9.5-second recording](assets/fieldprint.mp4) with an export from StepLoupe. The included sample has three hand-tuned steps. Select **Find steps** to try automatic suggestions on the same recording.
 
+### Can it follow a click with no cursor?
+
+In [this simulated sign-up table](https://eeehaule.github.io/StepLoupe/selection/?lang=en), the second action is **Select all**. Version 1.0.0 kept zooming in on **Export**. Version 1.1.0 catches the checkbox changing along with the rest of the table.
+
+[**Run the original clip**](https://eeehaule.github.io/StepLoupe/?lang=en&example=selection). The browser analyzes it on your device. Pick a thumbnail, click the larger image to correct the framing, then choose **Use these steps**. You can undo the edit.
+
+On this clip, the target center was in the close-up immediately before **1 of 3** actions in v1.0.0 and **3 of 3** in v1.1.0. Both exports used the suggestions as given. [Original MP4](demo/selection.mp4) · [Old edit](demo/selection-v1.0.0.json) · [New edit](demo/selection-v1.1.0.json) · [Test](tests/selection.test.mjs)
+
 ## Make a clip
 
 1. Open a video, or press play on the sample. Use a recent desktop Chrome or Edge browser for the most predictable export support.
-2. Click the area you want to magnify. Move forward, press **K** to add a step, then click the next target. Drag the box to fine-tune it. Edit the captions below the player.
+2. Click the area you want to magnify. Move forward and **Shift-click** the next target to add a step. Drag the box to fine-tune it. Edit the captions below the player.
 3. Select **Compare** to check what would be legible without the detail panel. Choose **Export**, set the time range and create the video. Watch the encoded result before downloading it.
 
 Already have a recording? You do not need to record it again or supply mouse coordinates. The app processes local files in your browser. No account, upload, server-side rendering, watermark or API key.
 
 ### Edit a tutorial about StepLoupe
 
-[Download the editable walkthroughs](https://github.com/eeehaule/StepLoupe/releases/download/v1.0.0/StepLoupe-examples.zip) (8 MB, English and Chinese). Each folder contains the source recording, an eight-step edit, subtitles and a 17-second video made in StepLoupe itself. The pointer is highlighted and some waits are shortened.
+[Download the example pack](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip) (about 14 MB). It includes the offline editor, the comparison, and English and Chinese walkthroughs. Each walkthrough includes a source recording, nine hand-framed steps, subtitles and a 19-second vertical video made in StepLoupe. The pointer is highlighted and some waits are shortened.
 
 Extract the ZIP and open `EN/StepLoupe-tour-source.mp4` in the editor. Choose **Project → Load edits** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
 
@@ -28,7 +36,7 @@ A full desktop window shrunk to a phone can make labels tiny. A tight crop can h
 
 | Task | Controls |
 | --- | --- |
-| Find likely moments | **Find steps** looks for small visual changes and pauses. Review the thumbnails and keep the useful ones. |
+| Find likely moments | **Find steps** looks for small visual changes and pauses. Review, reposition or skip shots before applying them. |
 | Refine the motion | Drag a timeline marker or type a start time. Each step has its own zoom. Switch off smooth pan for hard cuts. |
 | Cover a fixed area | **Mask** applies opaque rectangles to both views for the entire clip. Check moving content and audio separately. |
 | Deliver | 720 × 1280 or 1080 × 1920, 30 fps. Export MP4 (H.264) or WebM (VP9), subject to available codecs. |
@@ -55,12 +63,12 @@ npm run build
 npm test
 ```
 
-Open `docs/index.html` directly. The build includes its demo, encoder integration and licenses. To run browser and media tests or regenerate the sample, see [Contributing](CONTRIBUTING.md).
+Open `docs/index.html` directly. The build includes both recordings, encoder integration and licenses. To run browser and media tests or regenerate the poster sample, see [Contributing](CONTRIBUTING.md).
 
 ## Feedback and collaboration
 
-If this helps you make a tutorial, you can star the repository to find it again.
+If this helps you make a tutorial, star the repository to find it again. [Tell me where you needed a manual correction](https://github.com/eeehaule/StepLoupe/issues/new?template=04-feedback.md) or [report a bug](https://github.com/eeehaule/StepLoupe/issues/new?template=01-bug.md).
 
-[Report a reproducible problem](https://github.com/eeehaule/StepLoupe/issues/new?template=01-bug.md) or [discuss a StepLoupe integration, product tutorial or related role](https://github.com/eeehaule/StepLoupe/issues/new?template=02-collaboration.md) with [@eeehaule](https://github.com/eeehaule). Issues are public. Please share only information that is safe to publish.
+I’m [@eeehaule](https://github.com/eeehaule). I built StepLoupe with OpenAI Codex. I’m looking for work in browser video tools, developer education and product demos. [Share an open role](https://github.com/eeehaule/StepLoupe/issues/new?template=03-role.md) or [discuss a project](https://github.com/eeehaule/StepLoupe/issues/new?template=02-collaboration.md). GitHub issues are public and require sign-in. Please leave out private details and recordings.
 
 [MIT](LICENSE) for StepLoupe and the original sample. [Mediabunny and third-party notices](THIRD_PARTY.md).

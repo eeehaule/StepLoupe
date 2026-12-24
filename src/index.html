@@ -50,11 +50,14 @@
             <path d="m19 19 6 3.5-6 3.5z" fill="#16362f" /></svg
           >StepLoupe
         </h1>
-        <span class="purpose" data-i="purpose"></span>
+        <span class="purpose"
+          ><span data-i="purpose"></span><span data-i="compactPurpose"></span
+        ></span>
         <span class="local" data-hint="privacy"
           ><i data-icon="shield"></i><span data-i="local"></span
         ></span>
-        <nav data-aria="actions">
+        <div class="entry">
+          <strong data-i="compactPurpose"></strong>
           <a
             class="gh subtle"
             href="https://github.com/eeehaule/StepLoupe"
@@ -63,6 +66,9 @@
             data-hint="repo"
             ><i data-icon="git"></i><span>GitHub</span></a
           >
+          <button id="work" class="subtle" data-i="work" aria-haspopup="dialog"></button>
+        </div>
+        <nav data-aria="actions">
           <button class="subtle" id="locale" data-hint="changeLanguage">中文</button>
           <button id="help" class="icon subtle" data-hint="guide"><i data-icon="help"></i></button>
           <span class="sep"></span>
@@ -119,10 +125,20 @@
             <label>X %<input type="number" min="0" max="99" id="mx" value="12" /></label>
             <label>Y %<input type="number" min="0" max="99" id="my" value="15" /></label>
             <label
-              ><span data-i="wide"></span> %<input type="number" min="1" max="100" id="mw" value="25"
+              ><span data-i="wide"></span> %<input
+                type="number"
+                min="1"
+                max="100"
+                id="mw"
+                value="25"
             /></label>
             <label
-              ><span data-i="high"></span> %<input type="number" min="1" max="100" id="mh" value="10"
+              ><span data-i="high"></span> %<input
+                type="number"
+                min="1"
+                max="100"
+                id="mh"
+                value="10"
             /></label>
             <button class="btn" id="addMask" data-i="applyBox"></button
             ><button id="maskDone" class="btn primary" data-i="done"></button>
@@ -134,7 +150,15 @@
           <span class="clock" id="time">00:00.00</span>
           <div id="ruler">
             <div class="track"><div id="progress"></div></div>
-            <input id="seek" type="range" min="0" max="9.5" value="0" step="0.001" data-aria="seek" />
+            <input
+              id="seek"
+              type="range"
+              min="0"
+              max="9.5"
+              value="0"
+              step="0.001"
+              data-aria="seek"
+            />
             <div id="marks"></div>
           </div>
           <span class="clock total" id="duration">00:09.50</span>
@@ -238,12 +262,7 @@
           </div>
         </div>
       </section>
-      <footer>
-        <span id="meta"></span><span data-i="foot"></span
-        ><a class="footGH" href="https://github.com/eeehaule/StepLoupe" target="_blank" rel="noreferrer"
-          >GitHub ↗</a
-        >
-      </footer>
+      <footer><span id="meta"></span><span data-i="foot"></span></footer>
     </main>
     <div class="drop" id="drop" hidden><i data-icon="folder"></i><b data-i="drop"></b></div>
     <input
@@ -256,16 +275,22 @@
     <dialog id="panel" aria-labelledby="dlgTitle">
       <div class="modalHead">
         <h2 id="dlgTitle"></h2>
-        <button class="subtle icon" id="closePanel" data-hint="close"><i data-icon="close"></i></button>
+        <button class="subtle icon" id="closePanel" data-hint="close">
+          <i data-icon="close"></i>
+        </button>
       </div>
       <div id="content"></div>
     </dialog>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <noscript
-      >StepLoupe runs locally. Enable JavaScript in your browser. 请启用 JavaScript 后使用。</noscript
+      >StepLoupe runs locally. Enable JavaScript in your browser. 请启用 JavaScript
+      后使用。</noscript
     >
     <script id="sample" type="application/octet-stream">
       /*SAMPLE*/
+    </script>
+    <script id="selectionSample" type="application/octet-stream">
+      /*SELECTION*/
     </script>
     <script id="notices" type="text/plain">
       /*NOTICES*/

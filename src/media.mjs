@@ -14,7 +14,7 @@ import {
 } from 'mediabunny';
 import { analyzeChange, proposeCues } from './detect.mjs';
 import { makeRenderer, maskLayer } from './render.mjs';
-import { clamp, focusRect } from './model.mjs';
+import { clamp } from './model.mjs';
 
 // Intentionally exclude playlists and URL sources. A project never supplies URLs.
 const openInput = (file) =>
@@ -29,6 +29,13 @@ const aborted = () => fail('canceled');
 function check(signal) {
   if (signal?.aborted) throw aborted();
 }
+// The container timeline can start late. Expose seconds relative to the
+// playable start everywhere, retaining the original phase between tracks.
+// Negative timestamps are decoder pre-roll and must not extend an edit.
+async function sourceOrigin(input, video, audio) {
+  const first = await input.getFirstTimestamp(audio ? [video, audio] : [video]);
+  return Math.max(0, first);
+}
 export async function inspect(file) {
   if (!file.size) throw fail('badVideo');
   const input = openInput(file);
@@ -36,18 +43,19 @@ export async function inspect(file) {
     const video = await input.getPrimaryVideoTrack();
     if (!video) throw fail('badVideo');
     const audio = await input.getPrimaryAudioTrack();
-    const [width, height, codec, duration, canDecode, first, audioCodec] = await Promise.all([
+    const [width, height, codec, end, canDecode, origin, audioCodec] = await Promise.all([
       video.getDisplayWidth(),
       video.getDisplayHeight(),
       video.getCodec(),
-      input.computeDuration(),
+      input.computeDuration(audio ? [video, audio] : [video]),
       video.canDecode(),
-      input.getFirstTimestamp(audio ? [video, audio] : [video]),
+      sourceOrigin(input, video, audio),
       audio?.getCodec(),
     ]);
+    const duration = end - origin;
     if (!Number.isFinite(duration) || duration < 0.05 || !width || !height) throw fail('badVideo');
     if (width * height > 35000000) throw fail('tooLarge');
-    return { width, height, codec, duration, canDecode, first, hasAudio: !!audio, audioCodec };
+    return { width, height, codec, duration, canDecode, origin, hasAudio: !!audio, audioCodec };
   } finally {
     input.dispose();
   }
@@ -58,6 +66,7 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
   try {
     const video = await input.getPrimaryVideoTrack();
     if (!video || !(await video.canDecode())) throw fail('noDecode');
+    const origin = await sourceOrigin(input, video, await input.getPrimaryAudioTrack());
     const w = await video.getDisplayWidth(),
       h = await video.getDisplayHeight();
     const size = Math.min(1, 416 / Math.max(w, h)),
@@ -74,7 +83,7 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
     const changes = [];
     let previous = null,
       i = 0;
-    for await (const frame of sink.canvasesAtTimestamps(times)) {
+    for await (const frame of sink.canvasesAtTimestamps(times.map((t) => t + origin))) {
       check(signal);
       if (frame) {
         sc.drawImage(frame.canvas, 0, 0, width, height);
@@ -92,7 +101,8 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
       }
     }
     check(signal);
-    const proposals = proposeCues(changes, start, end, step);
+    const evidence = [];
+    const proposals = proposeCues(changes, start, end, step, evidence);
     if (review && proposals.length) {
       const scale = Math.min(1, 896 / Math.max(w, h));
       const hi = new CanvasSink(video, {
@@ -101,13 +111,11 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
         fit: 'fill',
         poolSize: 1,
       });
-      const times = proposals.map((c, j) =>
-        Math.min(end - 0.02, (proposals[j + 1]?.t ?? end) - 0.05, c.t + 0.7)
-      );
-      let index = 0;
+      // Camera lead-in and the moment that prompted a suggestion are different.
+      // In particular the opening shot can start well before the first action.
+      const times = evidence.map((item) => item.at + origin);
       for await (const wrap of hi.canvasesAtTimestamps(times)) {
         check(signal);
-        const point = proposals[index++];
         if (!wrap) {
           review.shots.push(null);
           continue;
@@ -118,19 +126,11 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
         clean.height = canvas.height;
         const ctx = clean.getContext('2d');
         ctx.drawImage(canvas, 0, 0);
-        maskLayer(ctx, { source: { width: clean.width, height: clean.height }, masks: review.masks });
-        const r = focusRect(point, clean.width, clean.height);
-        const thumb = document.createElement('canvas');
-        thumb.width = 240;
-        thumb.height = 130;
-        thumb.getContext('2d').drawImage(clean, r.x, r.y, r.w, r.h, 0, 0, 240, 130);
-        ctx.strokeStyle = '#142226';
-        ctx.lineWidth = 8;
-        ctx.strokeRect(r.x, r.y, r.w, r.h);
-        ctx.strokeStyle = '#ffbf47';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(r.x, r.y, r.w, r.h);
-        review.shots.push({ clean, thumb });
+        maskLayer(ctx, {
+          source: { width: clean.width, height: clean.height },
+          masks: review.masks,
+        });
+        review.shots.push({ clean, ...evidence[review.shots.length] });
       }
     }
     check(signal);
@@ -156,6 +156,7 @@ export async function encode(file, project, settings, onProgress, signal) {
     const videoTrack = await input.getPrimaryVideoTrack();
     const audioTrack = await input.getPrimaryAudioTrack();
     if (!videoTrack || !(await videoTrack.canDecode())) throw fail('noDecode');
+    const origin = await sourceOrigin(input, videoTrack, audioTrack);
     const target = new BufferTarget();
     const output = new Output({
       target,
@@ -172,7 +173,7 @@ export async function encode(file, project, settings, onProgress, signal) {
       tracks: 'primary',
       tags: {},
       showWarnings: false,
-      trim: { start: project.start, end: project.end },
+      trim: { start: project.start + origin, end: project.end + origin },
       video: {
         codec: mp4 ? 'avc' : 'vp9',
         bitrate: bitRate(width),

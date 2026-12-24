@@ -11,12 +11,14 @@ import {
   busyModal,
   closeModal,
   saveBlob,
+  publicLink,
   fileStem,
   identity,
   ask,
 } from './ui.mjs';
-import { timecode, round, parseTime, parseProject, subtitles, makeProject } from './model.mjs';
+import { timecode, round, parseTime, restoreProject, subtitles, makeProject } from './model.mjs';
 import { makeRenderer } from './render.mjs';
+import { reviewFocus } from './review.mjs';
 import { analyze, bitRate, encode, fail } from './media.mjs';
 
 function name(app) {
@@ -45,6 +47,7 @@ function issue(error, fallback) {
       'verification',
       'invalidProject',
       'wrongSource',
+      'timelineConflict',
       'badVideo',
       'tooLarge',
     ];
@@ -91,19 +94,17 @@ export function projectFiles(app) {
     try {
       if (data.size > 200000) throw fail('invalidProject');
       const raw = await data.text();
-      let project;
+      let project, rebased;
       try {
-        project = parseProject(raw, app.meta);
+        ({ project, rebased } = restoreProject(raw, app.meta, await identity(app.file)));
       } catch (err) {
         throw fail(err.message);
       }
-      const key = JSON.parse(raw).identity;
-      if (key && key !== (await identity(app.file))) throw fail('wrongSource');
       if (!app.isDirty() || (await ask(t('unsaved')))) {
         app.replace(project);
         closeModal();
         app.saved();
-        toast(t('restored'));
+        toast(t(rebased ? 'rebased' : 'restored'));
       }
     } catch (error) {
       issue(error, 'invalidProject');
@@ -155,10 +156,14 @@ export function projectFiles(app) {
       app.replace(makeProject(app.meta, app.isDemo ? t('demoCopy') : null));
     }
   });
-  option(content, 'exampleAgain', 'exampleAgain', 'video', () => {
-    $('panel').addEventListener('close', () => app.loadFile(app.sampleFile(), true), { once: true });
-    closeModal();
-  });
+  for (const key of ['exampleAgain', 'selectionExample']) {
+    option(content, key, key, 'video', () => {
+      $('panel').addEventListener('close', () => app.openExample(key === 'selectionExample'), {
+        once: true,
+      });
+      closeModal();
+    });
+  }
   panelNote(content, 'remain');
 }
 
@@ -194,7 +199,8 @@ export async function suggestSteps(app) {
       return;
     }
     const content = modal(t('found') + ' · ' + proposed.length, '<p>' + t('foundCopy') + '</p>');
-    const diagram = element('div', 'suggestMap'),
+    const board = element('div', 'reviewBoard'),
+      focus = reviewFocus(proposed, review.shots),
       list = element('ol', 'results');
     const reuse = element('input', '', {
       type: 'checkbox',
@@ -205,8 +211,7 @@ export async function suggestSteps(app) {
     keepLabel.append(reuse, document.createTextNode(t('keepCopy')));
     const selected = proposed.map(() => true);
     function reviewAt(i) {
-      const frame = review.shots[i]?.clean;
-      if (frame) diagram.replaceChildren(frame);
+      focus.select(i);
       for (const [j, li] of Array.from(list.children).entries())
         li.querySelector('button').setAttribute('aria-pressed', String(j === i));
     }
@@ -215,14 +220,18 @@ export async function suggestSteps(app) {
       box.setAttribute('aria-label', t('keep') + ' ' + (i + 1));
       const item = element('li', ''),
         preview = button('', null, 'shot', () => reviewAt(i));
-      preview.setAttribute('aria-label', t('checkShot') + ' ' + (i + 1) + ' · ' + timecode(c.t, true));
-      const thumb = review.shots[i]?.thumb;
-      if (thumb) preview.append(thumb);
-      preview.append(
-        element('span', '', {
-          textContent: String(i + 1).padStart(2, '0') + ' · ' + timecode(c.t, true),
-        })
+      const reason = t('reason_' + (review.shots[i]?.kind || 'change'));
+      preview.setAttribute(
+        'aria-label',
+        t('checkShot') + ' ' + (i + 1) + ' · ' + timecode(c.t, true) + ' · ' + reason
       );
+      const thumb = focus.thumbs[i];
+      if (thumb) preview.append(thumb);
+      const note = element('span', '', {
+        textContent: String(i + 1).padStart(2, '0') + ' · ' + timecode(c.t, true),
+      });
+      note.append(element('small', '', { textContent: reason }));
+      preview.append(note);
       box.onchange = () => {
         selected[i] = box.checked;
         apply.disabled = !selected.some(Boolean);
@@ -231,7 +240,8 @@ export async function suggestSteps(app) {
       item.append(box, preview);
       list.append(item);
     });
-    content.append(diagram, list);
+    board.append(focus.host, list);
+    content.append(board);
     if (app.p.cues.some((c) => c.text)) content.append(keepLabel);
     reviewAt(0);
     const footer = element('div', 'dialogActions');
@@ -339,7 +349,8 @@ export function exportDialog(app) {
     remembered.width = Number(size.value);
     remembered.format = format.value;
     const settings = { ...remembered, audio: sound.checked };
-    if (bounds.start !== p.start || bounds.end !== p.end) app.modify(() => Object.assign(p, bounds));
+    if (bounds.start !== p.start || bounds.end !== p.end)
+      app.modify(() => Object.assign(p, bounds));
     await runExport(app, settings);
   });
   confirm.id = 'render';
@@ -358,7 +369,9 @@ export function exportDialog(app) {
     const heavy = ((b - a) * bitRate(Number(size.value))) / 8 > 230e6;
     warnPanel.hidden = valid && !heavy;
     warnPanel.textContent = valid ? t('heavy') : t('rangeInvalid');
-    return valid ? { start: a, end: Math.abs(meta.duration - b) < 0.001 ? meta.duration : b } : null;
+    return valid
+      ? { start: a, end: Math.abs(meta.duration - b) < 0.001 ? meta.duration : b }
+      : null;
   }
   start.oninput = end.oninput = size.onchange = refresh;
   refresh();
@@ -367,7 +380,10 @@ async function runExport(app, settings) {
   const job = busyModal(t('rendering'), t('localOnly'));
   try {
     const { blob, result } = await encode(app.file, app.clone(), settings, job.update, job.signal);
-    const content = modal(t('ready'), '<video playsinline muted controls id="clipPreview"></video>');
+    const content = modal(
+      t('ready'),
+      '<video playsinline muted controls id="clipPreview"></video>'
+    );
     const path = URL.createObjectURL(blob);
     $('clipPreview').src = path;
     const info =
@@ -389,6 +405,12 @@ async function runExport(app, settings) {
     });
     content.append(link);
     panelNote(content, 'checkOutput');
+    const feedback = element('details', 'feedback');
+    feedback.append(element('summary', '', { textContent: t('useReport') }));
+    panelNote(feedback, 'feedbackHint');
+    panelNote(feedback, 'publicIssue');
+    feedback.append(publicLink('shareFeedback', '04-feedback'));
+    content.append(feedback);
     link.focus({ preventScroll: true });
     $('panel').addEventListener(
       'close',

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "source": {
+    "width": 1440,
+    "height": 810,
+    "duration": 9
+  },
+  "start": 0,
+  "end": 9,
+  "title": "",
+  "layout": "duo",
+  "theme": "night",
+  "smooth": true,
+  "captions": true,
+  "masks": [],
+  "cues": [
+    {
+      "t": 0,
+      "x": 0.87407,
+      "y": 0.17772,
+      "z": 3.5,
+      "text": ""
+    }
+  ],
+  "identity": "bfcd57f2e6f2cae0e887b069213bb115d609b02c63fe115e717b984d92623b6a"
+}

@@ -1,10 +1,37 @@
 const phrases = {
   purpose: ['Desktop recording → vertical tutorial', '电脑录屏 → 竖屏教程'],
+  compactPurpose: ['Screen to 9:16', '电脑录屏转竖屏教程'],
+  work: ['Work with me', '岗位与合作'],
+  workTitle: ['Work with eeehaule', '联系 eeehaule'],
+  workAbout: [
+    'I built StepLoupe with OpenAI Codex. I’m open to roles in browser video tools, developer education and product demos.',
+    '我和 OpenAI Codex 一起做了 StepLoupe，想找视频工具开发、开发者教育或产品演示方面的工作。',
+  ],
+  workAsk: [
+    'Hiring? Link to a public job posting. For a tutorial or integration, share the public product page and the step your users struggle with.',
+    '招聘请附上公开岗位链接。如果想做教程或集成取景功能，请提供公开的产品页面，告诉我用户容易卡在哪一步。',
+  ],
+  publicIssue: [
+    'GitHub sign-in required. Posts are public. Leave out private details and recordings.',
+    '留言需要登录 GitHub，内容公开可见。请勿附上私人联系方式、内部资料或录屏。',
+  ],
+  postProject: ['Discuss a project', '洽谈项目'],
+  postRole: ['Share a role', '推荐岗位'],
+  profile: ['View my profile', '查看个人主页'],
+  useReport: ['How did your edit go?', '这次剪得顺手吗？'],
+  shareFeedback: ['Share feedback on GitHub', '在 GitHub 反馈使用体验'],
+  feedbackHint: [
+    'What did you make? Which shot did you have to fix? Feedback is optional. No file or project details are attached.',
+    '你剪了什么？哪一步需要手动修正？反馈由你选择是否填写，工具不会附带文件或工程信息。',
+  ],
   noSample: [
     'Your browser could not play the sample. Open a local video or try a recent desktop Chrome or Edge.',
     '当前浏览器无法播放示例。可以打开本地视频，或改用新版桌面 Chrome 或 Edge。',
   ],
-  privacy: ['Your video is processed in this tab. No uploads.', '视频在当前浏览器处理，不上传素材。'],
+  privacy: [
+    'Your video is processed in this tab. No uploads.',
+    '视频在当前浏览器处理，不上传素材。',
+  ],
   local: ['Local processing', '本机处理'],
   actions: ['File and export', '文件与导出'],
   repo: ['View the open-source project on GitHub', '在 GitHub 查看开源项目'],
@@ -25,8 +52,8 @@ const phrases = {
   ],
   suggest: ['Find steps', '自动找重点'],
   stage: [
-    'Move the focus with the arrow keys. Hold Shift for large steps.',
-    '方向键移动取景框，按住 Shift 加速。',
+    'Move the focus with arrow keys. Hold Shift for larger moves. Shift-click to add a step here.',
+    '方向键移动取景框，按住 Shift 加速。按住 Shift 点击原片，可在此处添加步骤。',
   ],
   loading: ['Opening video…', '正在打开视频…'],
   maskHelp: [
@@ -44,8 +71,8 @@ const phrases = {
   unmute: ['Unmute preview', '打开预览声音'],
   silent: ['No audio track', '原片无音轨'],
   instruction: [
-    'Click or drag to set the focus for this step.',
-    '点击画面或拖动取景框，调整当前步骤的重点。',
+    'Click to aim. Shift-click to add a step.',
+    '点击或拖动取景，按住 Shift 点击可添加步骤。',
   ],
   undo: ['Undo', '撤销'],
   redo: ['Redo', '重做'],
@@ -147,7 +174,10 @@ const phrases = {
     '编码中断。请尝试 720p、其他格式或较短时段。编辑内容仍保留。',
   ],
   pending: ['Loading your recording…', '正在读取录屏…'],
-  unsaved: ['You have unsaved edits. Replace this project?', '还有未保存的编辑，确定替换当前项目吗？'],
+  unsaved: [
+    'You have unsaved edits. Replace this project?',
+    '还有未保存的编辑，确定替换当前项目吗？',
+  ],
   projMenu: ['Project files', '项目文件'],
   saveEdits: ['Save edits', '保存编辑'],
   loadEdits: ['Load edits', '载入编辑'],
@@ -160,6 +190,14 @@ const phrases = {
     'Open the original video first. This edit file belongs to another recording.',
     '此编辑文件与当前录屏不匹配，请先打开对应的原始视频。',
   ],
+  rebased: [
+    'Loaded earlier edits. Times now start at the first playable frame. Check the steps and trim range.',
+    '已载入旧版编辑记录，时间已换算到可播放的起点。请核对步骤和导出范围。',
+  ],
+  timelineConflict: [
+    'Some earlier edits fall before the recording starts. The current project is unchanged.',
+    '旧记录中有步骤或导出范围早于录屏起点，无法完整载入。当前项目保持不变。',
+  ],
   invalidProject: [
     'Invalid edit file. Your current project has not changed.',
     '无法识别编辑文件，当前项目保持不变。',
@@ -171,7 +209,8 @@ const phrases = {
   png: ['Save current frame', '保存当前画面'],
   srt: ['Download captions', '下载字幕'],
   emptySrt: ['Add a caption in the selected range first.', '请先在选定时段内填写至少一条字幕。'],
-  exampleAgain: ['Open sample video', '打开示例视频'],
+  exampleAgain: ['Open the poster example', '打开海报示例'],
+  selectionExample: ['Find steps in the sign-up table', '试试自动找重点 · 报名表'],
   reset: ['Reset edits', '重置编辑'],
   cancel: ['Cancel', '取消'],
   back: ['Back', '返回'],
@@ -182,9 +221,19 @@ const phrases = {
   ],
   found: ['Suggested steps', '建议步骤'],
   foundCopy: [
-    'Select the shots to keep. Applying them replaces the current steps and captions. Undo restores them.',
-    '勾选要保留的镜头。应用后会替换当前步骤和字幕，可撤销恢复。',
+    'Choose a shot, then tap the large frame to correct its focus. Checked shots replace your steps and captions. You can undo this.',
+    '选中镜头，点大图就能调整取景。勾选的镜头会替换现有步骤和字幕，可撤销。',
   ],
+  reviewKeys: [
+    'Tap to refocus, or use the arrow keys. Shift moves faster.',
+    '点击或用方向键调整取景，按住 Shift 加速。',
+  ],
+  resetAim: ['Reset focus', '恢复取景'],
+  noStill: ['Frame unavailable', '暂时无法预览这一帧'],
+  reason_pause: ['Motion paused', '移动后停留'],
+  reason_selection: ['Selection changed', '选中状态变化'],
+  reason_change: ['Local change', '局部变化'],
+  frameAt: ['Frame', '画面'],
   keep: ['Keep', '保留'],
   checkShot: ['Preview step', '预览步骤'],
   keepCopy: ['Reuse captions by step number', '沿用原编号对应的字幕'],
@@ -254,8 +303,8 @@ const phrases = {
     '预览构图并导出片段。固定遮挡会应用到两幅画面，分享前请核对运动画面、原声及隐私信息。',
   ],
   keys: [
-    'Space plays or pauses. Focus the source and use arrows to move the box. Shift moves faster. Ctrl/⌘ Z undoes an edit. Use the step number to jump.',
-    '空格播放或暂停。聚焦原片后按方向键移动，按住 Shift 加速。Ctrl/⌘ Z 撤销。点击步骤序号跳转。',
+    'Space plays or pauses. Shift-click the recording to add a step at that point. Arrow keys move the frame, Shift moves faster. Ctrl/⌘ Z undoes an edit. Click a step number to jump.',
+    '空格播放或暂停。按住 Shift 点击原片，即可添加步骤并对准该位置。方向键移动取景框，按住 Shift 加速。Ctrl/⌘ Z 撤销。点击步骤序号跳转。',
   ],
   support: [
     'Use a current desktop Chrome or Edge browser for exports. Inputs and codecs depend on this device. No files are sent to a server.',

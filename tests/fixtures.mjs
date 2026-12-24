@@ -1,10 +1,11 @@
 // Extra end-to-end checks on locally generated media. No personal files or live microphone.
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { launch } from '../scripts/browser.mjs';
+import { selectionCoverage } from './coverage.mjs';
 const folder = '.qa/fixtures';
 await mkdir(folder, { recursive: true });
 const source = 'assets/fieldprint.mp4';
@@ -19,6 +20,27 @@ function fixture(name, args) {
   return file;
 }
 const h264 = ['-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-threads', '3', '-crf', '23'];
+const shifted = fixture('shifted.mp4', ['-itsoffset', '2', '-i', source, '-c', 'copy']);
+const selection = resolve('demo/selection.mp4');
+const withActivity = fixture('selection-motion.mp4', [
+  '-i',
+  selection,
+  '-f',
+  'lavfi',
+  '-i',
+  'color=c=0xff7700:s=16x16:r=24:d=9',
+  '-filter_complex',
+  "[0:v][1:v]overlay=x='100+125*t':y=783:shortest=1",
+  ...h264,
+]);
+const chapters = fixture('chapters.mp4', [
+  '-f',
+  'lavfi',
+  '-i',
+  "color=c=red:s=640x360:r=24:d=5,drawbox=color=green:t=fill:enable='gte(t,1)',drawbox=color=blue:t=fill:enable='gte(t,2)',drawbox=color=yellow:t=fill:enable='gte(t,3)',drawbox=color=purple:t=fill:enable='gte(t,4)'",
+  ...h264,
+]);
+const offset = fixture('offset.mp4', ['-itsoffset', '2', '-i', chapters, '-c', 'copy']);
 const silent = fixture('silent-aac.mp4', [
   '-i',
   source,
@@ -154,8 +176,88 @@ try {
     assert(Math.abs(result.format.duration - (end - start)) < 0.13);
     assert(!result.format.tags?.title && !result.format.tags?.artist);
     ff('ffmpeg', ['-xerror', '-i', path, '-f', 'null', '-']);
-    console.log('PASS', name, 'duration', result.format.duration, 'audio', audio?.codec_name || 'none');
+    console.log(
+      'PASS',
+      name,
+      'duration',
+      result.format.duration,
+      'audio',
+      audio?.codec_name || 'none'
+    );
     await page.keyboard.press('Escape');
+    return path;
+  }
+  await open(offset);
+  assert.equal(await at('#seek').getAttribute('max'), '5');
+  assert.equal(await at('#time').textContent(), '00:00.00');
+  await at('#seek').evaluate((s) => {
+    s.value = '2.25';
+    s.dispatchEvent(new Event('input'));
+  });
+  await page.waitForFunction(() => !document.querySelector('video').seeking);
+  // Blue is the third second of the visible video. Red would mean the two
+  // seconds of leading timestamps are still being counted by the playhead.
+  assert(
+    await at('#output').evaluate(
+      (c) => c.getContext('2d').getImageData(350, 920, 1, 1).data[2] > 220
+    )
+  );
+  const clip = await exportFile('offset-cut.mp4', 1.25, 3.75, false);
+  const rgb = spawnSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-xerror',
+      '-i',
+      clip,
+      '-vf',
+      'crop=8:8:352:918,scale=1:1:flags=area,format=rgb24',
+      '-f',
+      'rawvideo',
+      'pipe:1',
+    ],
+    { windowsHide: true }
+  );
+  assert.equal(rgb.status, 0);
+  assert.equal(rgb.stdout.length, 75 * 3);
+  const [green, blue, yellow] = [4, 35, 69].map((n) => rgb.stdout.subarray(n * 3, n * 3 + 3));
+  assert(green[1] > 84 && green[0] < 35 && green[2] < 35);
+  assert(blue[2] > 220 && blue[0] < 35);
+  assert(yellow[0] > 200 && yellow[1] > 200 && yellow[2] < 35);
+  const verifyTimes = async (file) => {
+    await open(file);
+    await at('#find').click();
+    await at('#applySuggestions').waitFor();
+    const times = await at('.results .shot').evaluateAll((rows) => rows.map((r) => r.textContent));
+    await page.keyboard.press('Escape');
+    return times;
+  };
+  const regular = await verifyTimes(resolve(source));
+  assert.equal(regular.length, 3);
+  assert.deepEqual(await verifyTimes(shifted), regular);
+  console.log('PASS positive timestamp offsets in preview, suggestions, trim and decoded pixels');
+  // The targets are recorded separately from the unannotated 24 fps file.
+  // The editor receives only the MP4. Use the exported edit data to check
+  // the same lower-panel geometry, including smooth moves, before each change.
+  for (const file of [selection, withActivity]) {
+    await open(file);
+    await at('#find').click();
+    await at('#applySuggestions').waitFor();
+    assert.equal(await at('.results li').count(), 3);
+    await at('#applySuggestions').click();
+    await at('#project').click();
+    const [edit] = await Promise.all([page.waitForEvent('download'), at('#saveEdits').click()]);
+    const json = await readFile(await edit.path(), 'utf8');
+    assert.equal(JSON.parse(json).cues.length, 3);
+    for (let before = 1; before <= 9; before++) {
+      assert.deepEqual(
+        selectionCoverage(json, before),
+        [true, true, true],
+        before + ' frames early'
+      );
+    }
+    console.log('PASS three cursor-free targets in the close-up over nine preceding source frames');
   }
   for (const f of [still, scroll]) {
     await open(f);

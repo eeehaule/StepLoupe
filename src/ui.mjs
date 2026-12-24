@@ -137,6 +137,27 @@ export function showGuide() {
   );
   text('legal', $('notices').textContent);
 }
+const profile = 'https://github.com/eeehaule';
+export function publicLink(key, template) {
+  return element('a', '', {
+    href: template ? profile + '/StepLoupe/issues/new?template=' + template + '.md' : profile,
+    target: '_blank',
+    rel: 'noreferrer',
+    textContent: t(key) + ' ↗',
+  });
+}
+export function workWithMe() {
+  const content = modal(t('workTitle'), '');
+  const actions = element('div', 'inquiries');
+  actions.append(publicLink('postRole', '03-role'), publicLink('postProject', '02-collaboration'));
+  content.append(
+    element('p', '', { textContent: t('workAbout') }),
+    publicLink('profile'),
+    element('p', '', { textContent: t('workAsk') }),
+    element('p', 'note', { textContent: t('publicIssue') }),
+    actions
+  );
+}
 export async function identity(file) {
   if (!globalThis.crypto?.subtle) return null;
   const size = 65536;

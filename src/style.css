@@ -158,13 +158,50 @@ footer {
 }
 .topIn {
   min-height: 72px;
-  gap: 22px;
+  gap: 15px;
+}
+.entry {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.entry strong {
+  display: none;
+}
+.entry .subtle {
+  color: var(--emerald);
+}
+.inquiries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inquiries a {
+  text-decoration: none;
+  font-weight: 600;
+  text-align: center;
+  padding: 10px 14px;
+  border: 1px solid var(--emerald);
+  border-radius: 8px;
+  flex: 1 0 auto;
+}
+.inquiries a:hover {
+  background: var(--active);
+}
+.feedback > * + * {
+  margin-top: 10px;
+}
+.feedback a {
+  display: inline-block;
 }
 .purpose {
   color: var(--quiet);
   font-size: 14px;
   border-left: 1px solid var(--line);
   padding-left: 20px;
+}
+.purpose [data-i='compactPurpose'] {
+  display: none;
 }
 #startBlank {
   color: white;
@@ -198,7 +235,6 @@ h1 svg {
   color: var(--emerald);
 }
 nav {
-  margin-left: auto;
   gap: 6px;
 }
 .sep {
@@ -801,8 +837,7 @@ h2 {
   color: #3e5158;
 }
 #smallTabs,
-#mobilePlayer,
-.footGH {
+#mobilePlayer {
   display: none;
 }
 footer {
@@ -1009,9 +1044,27 @@ dialog::backdrop {
 #toast.error {
   background: #872f21;
 }
-@media (max-width: 1140px) {
-  .purpose {
+@media (max-width: 1279px) {
+  .local {
     display: none;
+  }
+}
+@media (max-width: 1140px) {
+  .purpose [data-i='purpose'] {
+    display: none;
+  }
+  .purpose [data-i='compactPurpose'] {
+    display: inline;
+  }
+  .purpose {
+    font-size: 13px;
+    padding-left: 12px;
+  }
+  .topIn {
+    gap: 10px;
+  }
+  .entry .subtle {
+    padding-inline: 7px;
   }
   .wrapper {
     width: 96%;
@@ -1058,9 +1111,33 @@ dialog::backdrop {
 @media (max-width: 900px) {
   .topIn {
     min-height: 62px;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    padding-top: 6px;
   }
-  .local {
+  .purpose {
     display: none;
+  }
+  nav {
+    margin-left: auto;
+    min-height: 44px;
+  }
+  .entry {
+    order: 3;
+    width: 100%;
+    column-gap: 10px;
+    min-height: 34px;
+  }
+  .entry strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-right: auto;
+    color: var(--quiet);
+  }
+  .entry .subtle {
+    height: 34px;
+    padding-inline: 4px;
   }
   .wrapper {
     width: 95%;
@@ -1092,6 +1169,7 @@ dialog::backdrop {
   }
   .mat .portrait {
     width: min(100%, 34vh, 380px);
+    width: min(100%, 34svh, clamp(128px, calc((100svh - 294px) * 0.5625), 380px));
   }
   #mobilePlayer {
     display: flex;
@@ -1119,6 +1197,9 @@ dialog::backdrop {
   .topIn nav {
     gap: 6px;
   }
+  .topIn {
+    row-gap: 0;
+  }
   .topIn h1 {
     font-size: 21px;
     gap: 7px;
@@ -1127,14 +1208,11 @@ dialog::backdrop {
     width: 30px;
     height: 30px;
   }
-  .gh,
+  .gh i,
   nav .sep,
   .source-name > i,
   .demo {
     display: none;
-  }
-  .footGH {
-    display: inline;
   }
   #editor {
     gap: 10px;
@@ -1324,6 +1402,13 @@ dialog::backdrop {
   }
 }
 @media (max-width: 374px) {
+  .entry .subtle,
+  .entry strong {
+    font-size: 12px;
+  }
+  .entry {
+    column-gap: 6px;
+  }
   .topIn h1 {
     font-size: 18px;
   }
@@ -1379,6 +1464,30 @@ dialog::backdrop {
   display: block;
   margin-top: 5px;
 }
+dialog:has(.reviewBoard) {
+  width: min(846px, 94vw);
+}
+.reviewBoard {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 282px;
+  align-items: start;
+}
+.reviewFocus,
+.reviewBoard,
+#content .results {
+  min-width: 0;
+}
+.reviewInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--quiet);
+  margin-top: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .suggestMap {
   display: grid;
   place-items: center;
@@ -1388,11 +1497,13 @@ dialog::backdrop {
 }
 .suggestMap canvas {
   max-width: 100%;
-  max-height: min(23vh, 236px);
+  max-height: min(42dvh, 315px);
   display: block;
+  cursor: crosshair;
+  outline-offset: -4px;
 }
 #content .results {
-  max-height: 210px;
+  max-height: min(43dvh, 336px);
   overflow: auto;
   list-style: none;
   padding: 4px;
@@ -1411,9 +1522,20 @@ dialog::backdrop {
   padding: 4px 10px;
   display: flex;
   justify-content: flex-start;
-  gap: 16px;
+  gap: 10px;
   font: 14px var(--mono);
   min-height: 45px;
+}
+.shot span {
+  text-align: left;
+}
+.shot small {
+  display: block;
+  margin-top: 3px;
+  font:
+    500 12px/1.4 system-ui,
+    sans-serif;
+  color: var(--quiet);
 }
 .shot:hover {
   background: var(--hover);
@@ -1427,6 +1549,21 @@ dialog::backdrop {
   height: auto;
   border: 1px solid #dbe2e4;
   border-radius: 5px;
+}
+@media (max-width: 730px) {
+  .reviewBoard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .suggestMap canvas {
+    max-height: min(24dvh, 220px);
+  }
+  #content .results {
+    max-height: min(26dvh, 204px);
+  }
+  #content:has(.reviewBoard) {
+    gap: 10px;
+  }
 }
 @media (max-width: 400px) {
   .shot {
