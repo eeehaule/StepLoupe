@@ -16,6 +16,12 @@
 
 已有录屏可以直接用，无需重新录制或提供鼠标轨迹。视频在当前浏览器中处理，无需登录或配置 API 密钥。工具不上传素材，也不添加水印。
 
+### 试着改一条 StepLoupe 自己的教程
+
+[下载可编辑示例包](https://github.com/eeehaule/StepLoupe/releases/download/v1.0.0/StepLoupe-examples.zip)（约 8 MB）。中英文文件夹里各有一段原录屏、一份八步剪辑项目、字幕，以及用 StepLoupe 剪出的 17 秒教程。录屏高亮了光标，剪短了部分等待时间。
+
+解压后，在编辑器里打开 `ZH/StepLoupe-tour-source.mp4`，点击“项目 → 载入编辑”，选择 `ZH/StepLoupe-tour.json`。试试调整第四步的放大倍数，和 `ZH/StepLoupe-tour.mp4` 成片对照。
+
 ## 适合哪些画面？
 
 软件界面缩进竖屏后，按钮上的字可能太小。只放大局部，观众又容易找不到按钮。你可以把原界面和特写同时放在一幅 9:16 画面里，也可以只保留其中一幅。
@@ -52,6 +58,8 @@ npm test
 直接打开 `docs/index.html` 即可。浏览器测试和演示素材的生成方法见[贡献说明](CONTRIBUTING.md)。
 
 ## 反馈与合作
+
+如果这套工具帮你做出了教程，欢迎点颗 Star，方便下次找到它。
 
 [报告可复现的问题](https://github.com/eeehaule/StepLoupe/issues/new?template=01-bug.md)，或联系 [@eeehaule](https://github.com/eeehaule) 讨论[产品演示短片、工具集成或相关岗位](https://github.com/eeehaule/StepLoupe/issues/new?template=02-collaboration.md)。留言公开可见，请只提供适合公开的项目介绍或岗位链接。
 

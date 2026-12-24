@@ -16,6 +16,12 @@ The animation pairs the original [9.5-second recording](assets/fieldprint.mp4) w
 
 Already have a recording? You do not need to record it again or supply mouse coordinates. The app processes local files in your browser. No account, upload, server-side rendering, watermark or API key.
 
+### Edit a tutorial about StepLoupe
+
+[Download the editable walkthroughs](https://github.com/eeehaule/StepLoupe/releases/download/v1.0.0/StepLoupe-examples.zip) (8 MB, English and Chinese). Each folder contains the source recording, an eight-step edit, subtitles and a 17-second video made in StepLoupe itself. The pointer is highlighted and some waits are shortened.
+
+Extract the ZIP and open `EN/StepLoupe-tour-source.mp4` in the editor. Choose **Project → Load edits** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
+
 ## What makes the format useful?
 
 A full desktop window shrunk to a phone can make labels tiny. A tight crop can hide where the button was. StepLoupe keeps both views in one 9:16 frame and draws a line between them. Switch to a detail-only shot or the whole frame when that works better.
@@ -52,6 +58,8 @@ npm test
 Open `docs/index.html` directly. The build includes its demo, encoder integration and licenses. To run browser and media tests or regenerate the sample, see [Contributing](CONTRIBUTING.md).
 
 ## Feedback and collaboration
+
+If this helps you make a tutorial, you can star the repository to find it again.
 
 [Report a reproducible problem](https://github.com/eeehaule/StepLoupe/issues/new?template=01-bug.md) or [discuss a StepLoupe integration, product tutorial or related role](https://github.com/eeehaule/StepLoupe/issues/new?template=02-collaboration.md) with [@eeehaule](https://github.com/eeehaule). Issues are public. Please share only information that is safe to publish.
 
