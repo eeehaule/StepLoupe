@@ -1,4 +1,4 @@
-import { t } from './i18n.mjs';
+import { t, currentLanguage } from './i18n.mjs';
 import {
   $,
   button,
@@ -153,7 +153,7 @@ export function projectFiles(app) {
   option(content, 'reset', 'reset', 'reset', async () => {
     if (!app.isDirty() || (await ask(t('unsaved')))) {
       closeModal();
-      app.replace(makeProject(app.meta, app.isDemo ? t('demoCopy') : null));
+      app.replace(makeProject(app.meta, app.sampleCopy(), currentLanguage()));
     }
   });
   for (const key of ['exampleAgain', 'selectionExample']) {
@@ -198,7 +198,7 @@ export async function suggestSteps(app) {
       toast(t('noSuggestions'), false, 5500);
       return;
     }
-    const content = modal(t('found') + ' · ' + proposed.length, '<p>' + t('foundCopy') + '</p>');
+    const content = modal(t('found'), '<p>' + t('foundCopy') + '</p>');
     const board = element('div', 'reviewBoard'),
       focus = reviewFocus(proposed, review.shots),
       list = element('ol', 'results');
@@ -217,24 +217,22 @@ export async function suggestSteps(app) {
     }
     proposed.forEach((c, i) => {
       const box = element('input', '', { type: 'checkbox', checked: true });
-      box.setAttribute('aria-label', t('keep') + ' ' + (i + 1));
+      const number = t('stepNumber').replace('{n}', String(i + 1));
+      const start = t('startAt') + ' ' + timecode(c.t, true);
+      box.setAttribute('aria-label', t('keep') + ' ' + number);
       const item = element('li', ''),
         preview = button('', null, 'shot', () => reviewAt(i));
       const reason = t('reason_' + (review.shots[i]?.kind || 'change'));
-      preview.setAttribute(
-        'aria-label',
-        t('checkShot') + ' ' + (i + 1) + ' · ' + timecode(c.t, true) + ' · ' + reason
-      );
+      preview.setAttribute('aria-label', [number, start, reason].join(' · '));
+      preview.title = reason;
       const thumb = focus.thumbs[i];
       if (thumb) preview.append(thumb);
-      const note = element('span', '', {
-        textContent: String(i + 1).padStart(2, '0') + ' · ' + timecode(c.t, true),
-      });
-      note.append(element('small', '', { textContent: reason }));
+      const note = element('span', '', { textContent: number });
+      note.append(element('small', '', { textContent: start }));
       preview.append(note);
       box.onchange = () => {
         selected[i] = box.checked;
-        apply.disabled = !selected.some(Boolean);
+        updateSummary();
         reviewAt(i);
       };
       item.append(box, preview);
@@ -242,10 +240,14 @@ export async function suggestSteps(app) {
     });
     board.append(focus.host, list);
     content.append(board);
-    if (app.p.cues.some((c) => c.text)) content.append(keepLabel);
+    const hasText = app.p.cues.some((c) => c.text.trim());
+    if (hasText) content.append(keepLabel);
+    const summary = element('p', 'note', { id: 'reviewWarning' });
+    summary.setAttribute('role', 'status');
+    content.append(summary);
     reviewAt(0);
     const footer = element('div', 'dialogActions');
-    const apply = button(t('apply'), 'check', 'btn primary', () => {
+    const apply = button('', 'check', 'btn primary', () => {
       // Keep the original suggestion number when an intermediate shot is omitted.
       const cues = proposed
         .map((c, i) => ({ ...c, text: reuse.checked ? app.p.cues[i]?.text || '' : '' }))
@@ -257,6 +259,24 @@ export async function suggestSteps(app) {
       toast(t('applied'));
     });
     apply.id = 'applySuggestions';
+    const actionName = element('span');
+    apply.append(actionName);
+    apply.setAttribute('aria-describedby', summary.id);
+    function updateSummary() {
+      const n = selected.filter(Boolean).length;
+      apply.disabled = !n;
+      actionName.textContent = n === 1 ? t('useSingle') : t('apply').replace('{n}', String(n));
+      summary.textContent = !n
+        ? t('onlyZero')
+        : [
+            !selected[0] ? t('moveFirst') : '',
+            t(hasText && !reuse.checked ? 'clearWarning' : 'reviewWarning'),
+          ]
+            .filter(Boolean)
+            .join(' ');
+    }
+    reuse.onchange = updateSummary;
+    updateSummary();
     footer.append(button(t('cancel'), null, 'btn', closeModal), apply);
     content.append(footer);
   } catch (error) {

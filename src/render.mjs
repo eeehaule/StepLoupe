@@ -1,4 +1,12 @@
-import { viewAt, visibleRegion, composition, contain, themes, clamp, panelRatio } from './model.mjs';
+import {
+  viewAt,
+  visibleRegion,
+  composition,
+  contain,
+  themes,
+  clamp,
+  panelRatio,
+} from './model.mjs';
 const W = 720,
   H = 1280;
 const font = 'system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -89,7 +97,12 @@ export function maskLayer(ctx, project) {
   for (const m of project.masks) {
     const x = Math.floor(m.x * width) - 2,
       y = Math.floor(m.y * height) - 2;
-    ctx.fillRect(x, y, Math.ceil((m.x + m.w) * width) - x + 2, Math.ceil((m.y + m.h) * height) - y + 2);
+    ctx.fillRect(
+      x,
+      y,
+      Math.ceil((m.x + m.w) * width) - x + 2,
+      Math.ceil((m.y + m.h) * height) - y + 2
+    );
   }
 }
 // Scale the same composition for playback, snapshots, and encoding.
@@ -127,7 +140,9 @@ export function makeRenderer(canvas) {
     c.fillStyle = bg;
     c.fillRect(0, 0, W, H);
     const { hasTitle, hasNotes, top, bottom } = composition(project);
-    if (hasTitle) fitText(c, project.title, 348, 108, 606, 115, 48, theme.fg, 750);
+    const labels = layout === 'duo' && project.viewLabels;
+    if (hasTitle)
+      fitText(c, project.title, 360, labels ? 73 : 108, 606, labels ? 100 : 115, 48, theme.fg, 750);
     const pad = 36,
       slotW = W - 2 * pad,
       detailH = slotW / panelRatio;
@@ -159,11 +174,12 @@ export function makeRenderer(canvas) {
         ay = r.y + r.h,
         bx = W * 0.5,
         by = detail.y;
-      const between = overview.y + overview.h + gap * 0.5;
+      const between = labels ? detail.y - 44 : overview.y + overview.h + gap * 0.5;
+      const bend = labels ? 5 : 15;
       c.beginPath();
       c.moveTo(ax, ay);
-      c.lineTo(ax, between - 15);
-      c.bezierCurveTo(ax, between + 9, bx, between - 9, bx, between + 15);
+      c.lineTo(ax, between - bend);
+      c.bezierCurveTo(ax, between + bend * 0.6, bx, between - bend * 0.6, bx, between + bend);
       c.lineTo(bx, by);
       c.strokeStyle = '#0b1627aa';
       c.lineWidth = 6;
@@ -178,6 +194,16 @@ export function makeRenderer(canvas) {
       c.arc(ax, ay, 7, 0, 2 * Math.PI);
       c.fill();
       frame(focus, detail, 5);
+      // The labels are an explicit export setting. Both stay outside the footage.
+      if (labels) {
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        setFont(c, 32, 700);
+        c.fillStyle = theme.secondary;
+        c.fillText(labels === 'zh' ? '原录屏' : 'Full view', pad, overview.y - 32);
+        c.fillStyle = theme.edge;
+        c.fillText(labels === 'zh' ? '框内放大' : 'Zoomed in', pad, detail.y - 22);
+      }
     } else if (layout === 'detail') {
       frame(focus, contain(focus.w, focus.h, { x: pad, y: top, w: slotW, h: bottom - top }));
     } else {
@@ -189,16 +215,31 @@ export function makeRenderer(canvas) {
       const count = last - first + 1;
       if (count > 1) {
         const n = clamp(v.index - first + 1, 1, count);
-        const text = String(n).padStart(2, '0') + '  /  ' + String(count).padStart(2, '0');
+        const text =
+          labels === 'zh'
+            ? '第 ' + n + ' 步 / 共 ' + count + ' 步'
+            : labels === 'en'
+              ? 'Step ' + n + ' of ' + count
+              : String(n).padStart(2, '0') + '  /  ' + String(count).padStart(2, '0');
         setFont(c, 22, 720);
         const w = c.measureText(text).width + 38;
-        tile(c, 348 - w / 2, 982, w, 41, 21, theme.edge);
+        tile(c, 360 - w / 2, 982, w, 41, 21, theme.edge);
         c.fillStyle = theme.on;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
-        c.fillText(text, 348, 1002);
+        c.fillText(text, 360, 1002);
       }
-      fitText(c, v.text, 347, count > 1 ? 1090 : 1062, 568, count > 1 ? 128 : 165, 41, theme.fg, 670);
+      fitText(
+        c,
+        v.text,
+        360,
+        count > 1 ? 1090 : 1062,
+        592,
+        count > 1 ? 128 : 165,
+        41,
+        theme.fg,
+        670
+      );
     }
     c.restore();
   };

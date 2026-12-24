@@ -1,44 +1,49 @@
 # StepLoupe
 
-**Turn a desktop recording into a phone-friendly tutorial.** Keep the whole screen visible and link each action to a magnified close-up below it.
+**Turn a desktop recording into a vertical tutorial.** The top half shows where the button is. The bottom half enlarges the same button so viewers can read it on a phone.
 
 [**Try the editor**](https://eeehaule.github.io/StepLoupe/?lang=en) · [9-second comparison](https://eeehaule.github.io/StepLoupe/selection/?lang=en) · [Download the offline HTML](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
 
 [![A small palette button, a stamp switch and a save button shown in the full desktop recording and the actual vertical export](assets/preview.gif)](https://eeehaule.github.io/StepLoupe/)
 
-The animation pairs the original [9.5-second recording](assets/fieldprint.mp4) with an export from StepLoupe. The included sample has three hand-tuned steps. Select **Find steps** to try automatic suggestions on the same recording.
+The [9.5-second recording](assets/fieldprint.mp4) is on the left. The video on the right came out of StepLoupe. At four seconds, look for the box around the Stamp switch, then look below. All three positions in this example were adjusted by hand.
 
-### Can it follow a click with no cursor?
+## Try it
 
-In [this simulated sign-up table](https://eeehaule.github.io/StepLoupe/selection/?lang=en), the second action is **Select all**. Version 1.0.0 kept zooming in on **Export**. Version 1.1.0 catches the checkbox changing along with the rest of the table.
+1. [Open the editor](https://eeehaule.github.io/StepLoupe/?lang=en) and select **Play demo**. Watch the box move from Sunset to Stamp to Save PNG. Choose **Open video** to bring in your own recording.
+2. Pause at an action. Click the button in the recording to magnify it. Adjust the zoom slider and check **Phone preview**.
+3. Move to the next action. Choose **Add step**, click the new target and type a caption beside its start time.
+4. Select **Export**, set the time range and choose **Create video**. Check the result and choose **Download video**. A recent desktop Chrome or Edge works best for video export.
 
-[**Run the original clip**](https://eeehaule.github.io/StepLoupe/?lang=en&example=selection). The browser analyzes it on your device. Pick a thumbnail, click the larger image to correct the framing, then choose **Use these steps**. You can undo the edit.
+Use **Hide zoom** to compare the result with the whole window scaled down. This leaves your export unchanged. To include the words “Full view” and “Zoomed in” in your video, select **Both** and choose **Video labels**. Labels are off by default for your own files.
 
-On this clip, the target center was in the close-up immediately before **1 of 3** actions in v1.0.0 and **3 of 3** in v1.1.0. Both exports used the suggestions as given. [Original MP4](demo/selection.mp4) · [Old edit](demo/selection-v1.0.0.json) · [New edit](demo/selection-v1.1.0.json) · [Test](tests/selection.test.mjs)
+The editor runs in your browser. You can use an existing video without a pointer log, an account or an API key. Your recording stays on your device and the editor adds no watermark.
 
-## Make a clip
+### What if the cursor is missing?
 
-1. Open a video, or press play on the sample. Use a recent desktop Chrome or Edge browser for the most predictable export support.
-2. Click the area you want to magnify. Move forward and **Shift-click** the next target to add a step. Drag the box to fine-tune it. Edit the captions below the player.
-3. Select **Compare** to check what would be legible without the detail panel. Choose **Export**, set the time range and create the video. Watch the encoded result before downloading it.
+[Compare two exports of the same sign-up demo](https://eeehaule.github.io/StepLoupe/selection/?lang=en). The second action is **Select all**. Look at the bottom of each video. The left one zooms in on **Export**. The right one catches the checkbox.
 
-Already have a recording? You do not need to record it again or supply mouse coordinates. The app processes local files in your browser. No account, upload, server-side rendering, watermark or API key.
+[Try automatic suggestions](https://eeehaule.github.io/StepLoupe/?lang=en&example=selection). Select a thumbnail to check a step. Click the large image to move the box. With all three steps checked, select **Use 3 steps**. You can undo this change.
+
+For this recording, we checked whether the center of each control appeared in the zoomed area one frame before the action. Version 1.0.0 caught **1 of 3** and version 1.1.0 caught **3 of 3**. Both used the suggested positions without adjustments. [Original MP4](demo/selection.mp4) · [Old edit](demo/selection-v1.0.0.json) · [New edit](demo/selection-v1.1.0.json) · [Test](tests/selection.test.mjs)
 
 ### Edit a tutorial about StepLoupe
 
-[Download the example pack](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip) (about 14 MB). It includes the offline editor, the comparison, and English and Chinese walkthroughs. Each walkthrough includes a source recording, nine hand-framed steps, subtitles and a 19-second vertical video made in StepLoupe. The pointer is highlighted and some waits are shortened.
+[Watch the 20-second demo](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-en.mp4) · [Download the editable examples](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)
 
-Extract the ZIP and open `EN/StepLoupe-tour-source.mp4` in the editor. Choose **Project → Load edits** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
+The ZIP includes the offline editor, the comparison, and English and Chinese walkthroughs. Each walkthrough includes the source recording, nine manually adjusted steps, subtitles and a 21-second vertical video made with StepLoupe. The pointer is highlighted and some waits are shortened.
 
-## What makes the format useful?
+Extract the ZIP, open `StepLoupe.html` and use **Open video** to select `EN/StepLoupe-tour-source.mp4`. Choose **Project → Open saved project** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
+
+## Controls
 
 A full desktop window shrunk to a phone can make labels tiny. A tight crop can hide where the button was. StepLoupe keeps both views in one 9:16 frame and draws a line between them. Switch to a detail-only shot or the whole frame when that works better.
 
 | Task | Controls |
 | --- | --- |
 | Find likely moments | **Find steps** looks for small visual changes and pauses. Review, reposition or skip shots before applying them. |
-| Refine the motion | Drag a timeline marker or type a start time. Each step has its own zoom. Switch off smooth pan for hard cuts. |
-| Cover a fixed area | **Mask** applies opaque rectangles to both views for the entire clip. Check moving content and audio separately. |
+| Refine the motion | Drag a timeline marker or type a start time. Each step has its own zoom. Turn off **Smooth transitions** for hard cuts. |
+| Cover a fixed area | **Hide info** applies opaque rectangles to both views for the entire clip. Check moving content and audio separately. |
 | Deliver | 720 × 1280 or 1080 × 1920, 30 fps. Export MP4 (H.264) or WebM (VP9), subject to available codecs. |
 | Reuse | **Project** saves a 1080 × 1920 PNG, an SRT file or an editable JSON file. Keep the original video with the JSON. |
 

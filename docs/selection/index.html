@@ -331,7 +331,8 @@
         font-weight: 650;
       }
       .scores b {
-        font-size: clamp(1.08rem, 1.7vw, 1.5rem);
+        font-size: clamp(0.79rem, 1.4vw, 1.2rem);
+        white-space: nowrap;
       }
       .scores div:last-child b {
         color: var(--gold);
@@ -633,15 +634,15 @@
     <main>
       <section class="hero" aria-labelledby="headline">
         <div class="intro">
-          <p class="kicker" data-copy="topic">9-second test · Auto framing</p>
+          <p class="kicker" data-copy="topic">Three actions in nine seconds</p>
           <h1 id="headline">
             <span data-copy="first">No cursor.</span><br /><em data-copy="second"
               >Where’s the click?</em
             >
           </h1>
           <p data-copy="summary">
-            One simulated sign-up table, three actions. Watch the bottom close-up in each export.
-            Both versions chose their own shots.
+            Watch the lower half of each video. Both versions picked what to enlarge in the same
+            sign-up demo. The scores count how many of the three controls they caught.
           </p>
         </div>
         <figure>
@@ -661,8 +662,8 @@
                 aria-label="Synchronized comparison of two silent exports"
               ></video>
               <div class="scores">
-                <div><span>v1.0.0</span><b>1 / 3</b></div>
-                <div><span>v1.1.0</span><b>3 / 3</b></div>
+                <div><span>v1.0.0</span><b data-copy="oldScore">1 of 3</b></div>
+                <div><span>v1.1.0</span><b data-copy="newScore">3 of 3</b></div>
               </div>
               <div class="controls" hidden>
                 <button id="play" aria-label="Play">
@@ -734,17 +735,17 @@
         </div>
         <div class="try">
           <a class="trial" href="../index.html?example=selection" data-copy="run"
-            >Run the same clip in StepLoupe →</a
+            >Try these three steps →</a
           >
           <p data-copy="review">
-            The editor analyzes the original on your device. Click the preview to correct a shot
-            before applying it.
+            Select a thumbnail to check a step. Click the large image to move the box, then choose
+            which steps to keep.
           </p>
         </div>
       </section>
       <section class="about">
         <div>
-          <h2 data-copy="count">What does 3 / 3 mean?</h2>
+          <h2 data-copy="count">What counts as a match?</h2>
           <p data-copy="method">
             We checked whether the center of each control was in the close-up just before its
             action. The left export caught only Export. The right caught all three. This measures
@@ -808,24 +809,28 @@
     <script>
       const $ = (id) => document.getElementById(id);
       const labels = {
+        oldScore: '对准 1 步',
+        newScore: '对准 3 步',
         trial: '试用这段录屏',
-        topic: '9 秒演示 · 自动取景',
-        first: '录屏里没有鼠标，',
-        second: '怎么找对按钮？',
-        summary: '用两个版本剪同一段模拟报名录屏。看下方的特写，两次导出都直接采用了自动取景建议。',
-        jump: '选一步，停在操作发生前',
+        topic: '9 秒录屏 · 3 次操作',
+        first: '没录到鼠标，',
+        second: '还能找对按钮吗？',
+        summary:
+          '同一段模拟报名表录屏，一共三步。两边都让工具自动选位置。看下半部分，哪边放大了这一步要点的按钮？',
+        jump: '选一步，停在操作前一刻',
         filter: '筛选待确认',
         all: '全选本页',
         export: '导出所选',
-        run: '去 StepLoupe 里复现这三步 →',
-        review: '编辑器会在本机分析原片。选中建议后，点大图就能调整取景，确认后再采用。',
-        count: '3 / 3 怎么算？',
+        run: '用这段录屏试一试 →',
+        review:
+          '点小图看每一步。黄框没对准，就在大图上点一下要放大的地方。勾选想保留的步骤再确认。',
+        count: '怎样才算对准了？',
         method:
-          '在原片每次操作前的最后一帧，检查按钮或复选框的中心是否落在特写里。左边只拍到了「导出所选」，右边三步都拍到了。这里只统计这一段录屏的取景，文字能否看清还要看成片。',
+          '暂停在每次操作前的最后一帧，看按钮或复选框的中心有没有出现在放大画面里。左边只对准了「导出所选」，右边三步都对准了。这个结果只适用于这段录屏，文字是否清楚还要看成片。',
         how: '为什么能找到「全选」？',
         reason:
           '勾选「全选本页」后，整张表会跟着变。新版会留意复选框本身的小变化。没有鼠标，也没有可见变化时，仍可能漏掉操作。按住 Shift 点击原片，可以手动补上这一步。',
-        source: '查看取景代码 ↗',
+        source: '查看自动找步骤的代码 ↗',
         original: '查看原片 MP4',
         tests: '查看测试 ↗',
         repo: '去 GitHub 看项目 ↗',
@@ -895,7 +900,7 @@
         document.documentElement.lang = zh ? 'zh-CN' : 'en';
         document.title = choose(
           'StepLoupe · Finding a click with no cursor',
-          'StepLoupe · 录屏里没有鼠标，怎么找对按钮？'
+          'StepLoupe · 没录到鼠标，还能找对按钮吗？'
         );
         translations.forEach(([el, en, cn]) => {
           el.textContent = choose(en, cn);

@@ -1,4 +1,5 @@
 // Original canvas demo. The capture script drives these same controls.
+const zh = new URLSearchParams(location.search).get('lang') === 'zh';
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 const art = document.createElement('canvas');
@@ -8,7 +9,9 @@ let paper = 'day',
   stamp = false,
   saved = false;
 let pointer = null;
-const type = '"Segoe UI", Arial, sans-serif';
+const type = zh
+  ? '"Microsoft YaHei", "PingFang SC", system-ui, sans-serif'
+  : '"Segoe UI", Arial, sans-serif';
 function box(c, x, y, w, h, r, color) {
   c.beginPath();
   c.roundRect(x, y, w, h, r);
@@ -254,9 +257,31 @@ function sky(c, w, h, scheme, withStamp, labels = true) {
   ]);
   box(c, 317, 692, 190, 2.5, 2, '#fff2c7ad');
   if (labels) {
-    txt(c, 400, 71, 'THE GREAT OUTDOORS', 18, 700, p[7], 'center', type, 6);
-    txt(c, 400, 167, 'ALTA LAKE', 105, 900, p[7], 'center', 'Arial, sans-serif', -3);
-    txt(c, 400, 837, 'FIELD NOTES     /     NO. 06', 17, 700, '#fff4cb', 'center', type, 3.8);
+    txt(c, 400, 71, zh ? '山野旅行记' : 'THE GREAT OUTDOORS', 18, 700, p[7], 'center', type, 6);
+    txt(
+      c,
+      400,
+      167,
+      zh ? '阿尔塔湖' : 'ALTA LAKE',
+      105,
+      900,
+      p[7],
+      'center',
+      zh ? type : 'Arial, sans-serif',
+      zh ? 4 : -3
+    );
+    txt(
+      c,
+      400,
+      837,
+      zh ? '湖畔手记     /     第六期' : 'FIELD NOTES     /     NO. 06',
+      17,
+      700,
+      '#fff4cb',
+      'center',
+      type,
+      3.8
+    );
   }
   if (withStamp) {
     c.save();
@@ -264,9 +289,9 @@ function sky(c, w, h, scheme, withStamp, labels = true) {
     c.rotate(-0.24);
     dot(c, 0, 0, 74, '#ffe39f');
     ring(c, -65, -65, 130, 130, 65, p[7], 2);
-    txt(c, 0, -23, 'POST', 17, 900, p[7], 'center', type, 4);
+    txt(c, 0, -23, zh ? '纪念' : 'POST', 17, 900, p[7], 'center', type, 4);
     txt(c, 0, 17, '06', 46, 800, p[7], 'center');
-    txt(c, 0, 40, 'ALTA', 13, 900, p[7], 'center', type, 3);
+    txt(c, 0, 40, zh ? '湖畔' : 'ALTA', 13, 900, p[7], 'center', type, 3);
     c.restore();
   }
   c.restore();
@@ -287,11 +312,29 @@ function render() {
     [64, 43],
     [72, 62],
   ]);
-  txt(c, 88, 59, 'Fieldprint', 32, 750);
-  txt(c, 799, 56, 'Travel poster   /   Alta Lake', 23, 550, '#546465', 'center');
+  txt(c, 88, 59, zh ? '海报编辑器' : 'Fieldprint', 32, 750);
+  txt(
+    c,
+    799,
+    56,
+    zh ? '旅行海报   /   阿尔塔湖' : 'Travel poster   /   Alta Lake',
+    23,
+    550,
+    '#546465',
+    'center'
+  );
   box(c, 1351, 18, 218, 60, 13, saved ? '#107a56' : '#173e34');
-  txt(c, 1460, 57, saved ? 'Saved' : 'Save PNG', 25, 700, '#fff', 'center');
-  txt(c, 31, 157, 'Palette', 30, 700);
+  txt(
+    c,
+    1460,
+    57,
+    saved ? (zh ? '已保存' : 'Saved') : zh ? '保存海报' : 'Save PNG',
+    25,
+    700,
+    '#fff',
+    'center'
+  );
+  txt(c, 31, 157, zh ? '海报配色' : 'Palette', 30, 700);
   for (const [j, v] of ['day', 'dusk', 'mist'].entries()) {
     const y = 189 + j * 167,
       sel = v === paper;
@@ -304,13 +347,31 @@ function render() {
     sky(c, 260, 104, v, false, false);
     c.restore();
     ring(c, 28, y, 276, 145, 12, sel ? '#185943' : '#e0e5e3', sel ? 3 : 1.5);
-    txt(c, 49, y + 127, ['Daylight', 'Sunset', 'Forest'][j], 24, 650);
+    txt(
+      c,
+      49,
+      y + 127,
+      (zh ? ['晴天', '日落', '森林'] : ['Daylight', 'Sunset', 'Forest'])[j],
+      24,
+      650
+    );
     if (sel) {
       dot(c, 270, y + 117, 12, '#195441');
       txt(c, 270, y + 125, '✓', 19, 700, 'white', 'center');
     }
   }
-  txt(c, 35, 834, '03   /   LAKE SERIES', 16, 650, '#586a65', 'left', type, 2);
+  txt(
+    c,
+    35,
+    834,
+    zh ? '03   /   湖畔系列' : '03   /   LAKE SERIES',
+    16,
+    650,
+    '#586a65',
+    'left',
+    type,
+    2
+  );
   c.save();
   c.shadowColor = '#1b25372b';
   c.shadowBlur = 26;
@@ -319,20 +380,20 @@ function render() {
   c.restore();
   sky(art.getContext('2d'), 800, 880, paper, stamp);
   c.drawImage(art, 470, 147, 622, 701);
-  txt(c, 1260, 157, 'Details', 30, 700);
-  txt(c, 1260, 217, 'Poster title', 21, 550, '#52605e');
+  txt(c, 1260, 157, zh ? '海报设置' : 'Details', 30, 700);
+  txt(c, 1260, 217, zh ? '海报标题' : 'Poster title', 21, 550, '#52605e');
   ring(c, 1260, 240, 310, 63, 10, '#d6ddda', 2);
-  txt(c, 1278, 280, 'ALTA LAKE', 24, 650);
-  txt(c, 1260, 368, 'Decorations', 21, 550, '#52605e');
+  txt(c, 1278, 280, zh ? '阿尔塔湖' : 'ALTA LAKE', 24, 650);
+  txt(c, 1260, 368, zh ? '装饰' : 'Decorations', 21, 550, '#52605e');
   box(c, 1260, 392, 310, 91, 14, '#f2f4f3');
-  txt(c, 1282, 448, 'Stamp', 25, 650);
+  txt(c, 1282, 448, zh ? '印章' : 'Stamp', 25, 650);
   box(c, 1462, 416, 81, 42, 21, stamp ? '#176144' : '#afbbb9');
   dot(c, stamp ? 1521 : 1484, 437, 16, '#fff');
   box(c, 1260, 521, 310, 2, 0, '#edf0ef');
-  txt(c, 1260, 591, 'Output', 25, 650);
-  txt(c, 1260, 650, 'Size', 21, 550, '#52605e');
+  txt(c, 1260, 591, zh ? '导出设置' : 'Output', 25, 650);
+  txt(c, 1260, 650, zh ? '尺寸' : 'Size', 21, 550, '#52605e');
   txt(c, 1568, 650, '800 × 880', 22, 650, '#172d28', 'right');
-  txt(c, 1260, 712, 'Format', 21, 550, '#52605e');
+  txt(c, 1260, 712, zh ? '格式' : 'Format', 21, 550, '#52605e');
   txt(c, 1568, 712, 'PNG', 22, 650, '#172d28', 'right');
   if (pointer) {
     const { x, y, pulse } = pointer;

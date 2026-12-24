@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const fps = 24;
+const zh = process.argv.includes('--zh');
 const marks = [
   [0, 319, 615],
   [1.45, 159, 460],
@@ -30,7 +31,7 @@ try {
     viewport: { width: 1600, height: 900 },
     acceptDownloads: false,
   });
-  await page.goto(new URL('../demo/index.html', import.meta.url).href);
+  await page.goto(new URL('../demo/index.html', import.meta.url).href + (zh ? '?lang=zh' : ''));
   await mkdir('assets', { recursive: true });
   ff = spawn(
     'ffmpeg',
@@ -62,7 +63,9 @@ try {
       '+faststart',
       '-map_metadata',
       '-1',
-      fileURLToPath(new URL('../assets/fieldprint.mp4', import.meta.url)),
+      fileURLToPath(
+        new URL(zh ? '../assets/fieldprint-zh.mp4' : '../assets/fieldprint.mp4', import.meta.url)
+      ),
     ],
     { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true }
   );
@@ -72,7 +75,8 @@ try {
   for (let i = 0; i < fps * 9.5; i++) {
     const time = i / fps,
       point = pose(time);
-    if (events.some((t) => t <= time && t > time - 1 / fps)) await page.mouse.click(point[0], point[1]);
+    if (events.some((t) => t <= time && t > time - 1 / fps))
+      await page.mouse.click(point[0], point[1]);
     const key = JSON.stringify(point);
     if (key !== prior) {
       const b64 = await page.evaluate((args) => window.frame(...args), point);

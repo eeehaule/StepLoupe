@@ -1,5 +1,5 @@
 import { icon } from './icons.mjs';
-import { t, applyStrings, toggleLanguage } from './i18n.mjs';
+import { t, applyStrings, toggleLanguage, currentLanguage } from './i18n.mjs';
 import {
   $,
   label,
@@ -107,13 +107,24 @@ function restore(redo = false) {
   syncAll();
 }
 
+function sampleCopy() {
+  if (!isDemo) return null;
+  return t(file.name === 'Fieldprint-zh.mp4' ? 'demoCopyZh' : 'demoCopy');
+}
 async function openExample(selection = false) {
-  const str = atob($(selection ? 'selectionSample' : 'sample').textContent.trim());
+  const zh = currentLanguage() === 'zh';
+  const str = atob(
+    $(selection ? 'selectionSample' : zh ? 'sampleZh' : 'sample').textContent.trim()
+  );
   const bytes = new Uint8Array(str.length);
   for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i);
-  const sample = new File([bytes], selection ? 'Selection.mp4' : 'Fieldprint.mp4', {
-    type: 'video/mp4',
-  });
+  const sample = new File(
+    [bytes],
+    selection ? 'Selection.mp4' : zh ? 'Fieldprint-zh.mp4' : 'Fieldprint.mp4',
+    {
+      type: 'video/mp4',
+    }
+  );
   await loadFile(sample, !selection);
   // Only analyze this embedded recording. A canceled replacement must keep the user's edits.
   if (selection && file === sample && meta.canDecode && !$('panel').open) await suggestSteps(api());
@@ -177,7 +188,7 @@ async function loadFile(source, demo = false) {
     meta = details;
     file = source;
     isDemo = demo;
-    p = makeProject(meta, isDemo ? t('demoCopy') : null);
+    p = makeProject(meta, sampleCopy(), currentLanguage());
     selected = 0;
     compare = false;
     maskMode = false;
@@ -254,7 +265,11 @@ function playerButtons() {
     if (!node) continue;
     const k = media?.paused !== false ? 'play' : 'pause';
     if (id !== 'screen') node.innerHTML = icon(k);
-    label(node, t(k));
+    const title = k === 'play' && isDemo ? t('playDemo') : t(k);
+    if (id === 'play' || id === 'playMobile') {
+      node.append(element('span', '', { textContent: title }));
+    }
+    label(node, title);
   }
   const m = $('mute');
   m.disabled = !meta?.hasAudio;
@@ -339,16 +354,19 @@ function drawSelection(time) {
   ctx.strokeStyle = '#ffbe42';
   ctx.stroke();
   const flagY = oy >= 25 * dpr ? oy - 22 * dpr : oy + height + 2 * dpr;
-  if (width > 42 * dpr && flagY + 20 * dpr < h) {
-    const str = String(v.index + 1).padStart(2, '0');
+  if (flagY + 20 * dpr < h) {
+    const str = t('focusTag');
+    ctx.font = 'bold ' + 12 * dpr + 'px system-ui';
+    const fw = Math.ceil(ctx.measureText(str).width + 16 * dpr);
+    if (fw > w) return;
+    const fx = clamp(ox, 0, w - fw);
     ctx.beginPath();
-    ctx.roundRect(ox + 2 * dpr, flagY, 32 * dpr, 20 * dpr, 4 * dpr);
+    ctx.roundRect(fx, flagY, fw, 20 * dpr, 4 * dpr);
     ctx.fillStyle = '#ffbf47';
     ctx.fill();
-    ctx.font = 'bold ' + 12 * dpr + 'px system-ui';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#1a291e';
-    ctx.fillText(str, ox + 18 * dpr, flagY + 14 * dpr);
+    ctx.fillText(str, fx + fw / 2, flagY + 14 * dpr);
     ctx.textAlign = 'start';
   }
 }
@@ -509,7 +527,27 @@ function bindMarker(mark, i, stamp) {
     label(mark, t('go') + ' ' + (i + 1) + ' · ' + stamp.value);
   };
 }
+function syncGuidance() {
+  if (!p) return;
+  text('pickHelp', t(maskMode ? 'hideStart' : mobile.matches ? 'touchPlace' : 'instruction'));
+  text('nextHint', t(maskMode ? 'maskPlace' : mobile.matches ? 'touchHint' : 'shiftHint'));
+  text(
+    'viewHelp',
+    t(
+      compare
+        ? 'viewComparison'
+        : { duo: 'viewBoth', detail: 'viewDetail', overview: 'viewFull' }[p.layout]
+    )
+  );
+  text('compareLabel', t(compare ? 'backToZoom' : 'compare'));
+  $('compare').setAttribute('aria-label', $('compareLabel').textContent);
+  $('compare').setAttribute('aria-pressed', String(compare));
+  $('compareTag').hidden = !compare;
+  $('viewLabelsField').hidden = p.layout !== 'duo';
+  $('viewLabels').value = p.viewLabels || '';
+}
 function syncMasks() {
+  syncGuidance();
   $('mask').setAttribute('aria-pressed', String(maskMode));
   $('maskTools').hidden = !maskMode;
   text('maskCount', p.masks.length ? String(p.masks.length) : '');
@@ -531,8 +569,7 @@ function syncAll() {
   $('smooth').checked = p.smooth;
   $('captions').checked = p.captions;
   $('compare').disabled = p.layout === 'overview';
-  $('compare').setAttribute('aria-pressed', String(compare));
-  $('compareTag').hidden = !compare;
+  if (p.layout === 'overview') compare = false;
   for (const el of bySel('[data-layout]'))
     el.setAttribute('aria-pressed', String(el.dataset.layout === p.layout));
   for (const el of bySel('[data-color]')) {
@@ -586,9 +623,10 @@ function createMask(area) {
 }
 function showTarget() {
   if (p.layout === 'overview') p.layout = 'duo';
-  compare = false;
-  $('compare').setAttribute('aria-pressed', 'false');
-  $('compareTag').hidden = true;
+  if (compare) {
+    compare = false;
+    syncGuidance();
+  }
 }
 function updateTarget(x, y) {
   const point = p.cues[selected];
@@ -716,7 +754,7 @@ function api() {
     file,
     meta,
     media,
-    isDemo,
+    sampleCopy,
     now,
     seek,
     togglePlay,
@@ -764,11 +802,13 @@ function start() {
   on('locale', () => {
     if (loading) return;
     finishInput();
-    const old = t('demoCopy');
+    const old = sampleCopy();
+    const oldLanguage = currentLanguage();
     toggleLanguage();
     applyStrings();
     if (p && isDemo) {
-      const updated = t('demoCopy');
+      const updated = sampleCopy();
+      if (p.viewLabels === oldLanguage) p.viewLabels = currentLanguage();
       if (p.title === old[0]) p.title = updated[0];
       for (const c of p.cues) {
         const i = old.indexOf(c.text);
@@ -817,8 +857,7 @@ function start() {
   on('compare', () => {
     if (canEdit()) {
       compare = !compare;
-      $('compare').setAttribute('aria-pressed', String(compare));
-      $('compareTag').hidden = !compare;
+      syncGuidance();
       draw();
     }
   });
@@ -863,6 +902,13 @@ function start() {
     }
   };
   $('title').onblur = finishInput;
+  $('viewLabels').onchange = (e) => {
+    if (!canEdit()) return;
+    modify(() => {
+      if (e.target.value) p.viewLabels = e.target.value;
+      else delete p.viewLabels;
+    });
+  };
   for (const k of ['smooth', 'captions'])
     $(k).onchange = (e) => {
       if (canEdit())
@@ -917,7 +963,10 @@ function start() {
       e.returnValue = true;
     }
   });
-  mobile.addEventListener('change', () => showPreview(false));
+  mobile.addEventListener('change', () => {
+    showPreview(false);
+    syncGuidance();
+  });
   openExample(new URLSearchParams(location.search).get('example') === 'selection');
 }
 start();

@@ -23,6 +23,20 @@ import { analyzeChange, proposeCues } from '../src/detect.mjs';
 const meta = { width: 1920, height: 1080, duration: 11.1 };
 const near = (a, b) => assert(Math.abs(a - b) < 1e-5, a + ' differs from ' + b);
 const p0 = () => makeProject(meta);
+test('view labels are opt-in for imports and round-trip without changing older projects', () => {
+  const plain = p0();
+  const read = (p) => parseProject(JSON.stringify(p), meta);
+  assert.deepEqual(read(plain), plain);
+  assert(!Object.hasOwn(plain, 'viewLabels'));
+  for (const language of ['en', 'zh']) {
+    const sample = makeProject(meta, ['Title', 'A', 'B', 'C'], language);
+    assert.equal(sample.viewLabels, language);
+    assert.deepEqual(read(sample), sample);
+  }
+  for (const viewLabels of [true, null, '', 'auto', ['en'], { lang: 'en' }]) {
+    assert.throws(() => read({ ...plain, viewLabels }), /invalidProject/);
+  }
+});
 test('legacy offsets migrate only on the matching file and preserve caption boundaries', () => {
   const actual = { ...meta, duration: 5, origin: 2 };
   const old = {

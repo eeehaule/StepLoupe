@@ -64,15 +64,15 @@ export function reviewFocus(proposed, shots) {
     ctx.lineWidth = 5;
     ctx.strokeRect(x, y, w, h);
     reset.disabled = c.x === originals[i].x && c.y === originals[i].y;
-    status.textContent =
-      t('frameAt') +
-      ' ' +
-      timecode(at, true) +
-      ' · ' +
-      Math.round(c.x * 100) +
-      '%, ' +
-      Math.round(c.y * 100) +
-      '%';
+    const title = t('stillNumber')
+      .replace('{n}', String(i + 1))
+      .replace('{time}', timecode(at, true));
+    status.textContent = title;
+    const coordinates = t('boxPosition')
+      .replace('{x}', String(Math.round(c.x * 100)))
+      .replace('{y}', String(Math.round(c.y * 100)));
+    canvas.setAttribute('aria-label', [title, coordinates, t('reviewKeys')].join('. '));
+    status.title = coordinates;
   }
   function aim(x, y) {
     setTarget(proposed[current], x, y);

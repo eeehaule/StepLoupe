@@ -60,7 +60,7 @@ export const cue = (t = 0, x = 0.5, y = 0.5, z = 3.2, text = '') => ({
   z,
   text,
 });
-export function makeProject(meta, sampleCopy) {
+export function makeProject(meta, sampleCopy, sampleLanguage) {
   const { width, height, duration } = meta;
   return {
     version: 1,
@@ -68,6 +68,7 @@ export function makeProject(meta, sampleCopy) {
     start: 0,
     end: round(duration, 5),
     title: sampleCopy?.[0] || '',
+    ...(sampleCopy && sampleLanguage ? { viewLabels: sampleLanguage } : {}),
     layout: 'duo',
     theme: 'night',
     smooth: true,
@@ -77,7 +78,7 @@ export function makeProject(meta, sampleCopy) {
       ? [
           cue(0, 0.104, 0.477, 4.8, sampleCopy[1]),
           cue(3.32, 0.884, 0.478, 4.5, sampleCopy[2]),
-          cue(6.25, 0.917, 0.071, 6.2, sampleCopy[3]),
+          cue(6.25, 0.9125, 0.06, 6.7, sampleCopy[3]),
         ]
       : [cue()],
   };
@@ -202,6 +203,7 @@ export function parseProject(json, meta) {
   )
     throw Error('wrongSource');
   expect(textOK(p.title, 60) && Object.hasOwn(themes, p.theme) && typeof p.theme === 'string');
+  expect(p.viewLabels === undefined || ['zh', 'en'].includes(p.viewLabels));
   expect(
     ['duo', 'detail', 'overview'].includes(p.layout) &&
       typeof p.smooth === 'boolean' &&
@@ -232,6 +234,7 @@ export function parseProject(json, meta) {
     start: p.start,
     end: Math.min(meta.duration, p.end),
     title: p.title,
+    ...(p.viewLabels ? { viewLabels: p.viewLabels } : {}),
     theme: p.theme,
     layout: p.layout,
     smooth: p.smooth,

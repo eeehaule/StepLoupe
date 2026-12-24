@@ -73,7 +73,7 @@
           <button id="help" class="icon subtle" data-hint="guide"><i data-icon="help"></i></button>
           <span class="sep"></span>
           <button class="btn" id="open" data-hint="open">
-            <i data-icon="folder"></i><span data-i="open"></span>
+            <i data-icon="folder"></i><span data-i="open"></span><span data-i="openShort"></span>
           </button>
           <button class="btn primary" id="export" data-hint="export">
             <i data-icon="export"></i><span data-i="export"></span>
@@ -94,8 +94,9 @@
         <div class="toolhead">
           <div class="source-name">
             <i data-icon="video"></i>
-            <h2 id="filename">Fieldprint.mp4</h2>
+            <h2 data-i="source"></h2>
             <span class="demo" id="demo" data-i="example"></span>
+            <span id="filename">Fieldprint.mp4</span>
           </div>
           <div class="tools">
             <button id="mask" class="subtle" data-hint="maskTip" aria-pressed="false">
@@ -105,6 +106,9 @@
               <i data-icon="focus"></i><span data-i="suggest"></span>
             </button>
           </div>
+        </div>
+        <div class="guideLine" id="instruction">
+          <i data-icon="pointer"></i><span id="pickHelp"></span>
         </div>
         <div id="board">
           <div id="stage" tabindex="0" role="group" data-aria="stage">
@@ -165,9 +169,7 @@
           <button id="mute" class="subtle icon" data-hint="mute"><i data-icon="mute"></i></button>
         </div>
         <div class="sourcefoot">
-          <span class="hint" id="instruction"
-            ><i data-icon="pointer"></i><span data-i="instruction"></span
-          ></span>
+          <span class="hint" id="nextHint"></span>
           <div class="tools">
             <button class="icon subtle" id="undo" data-hint="undo" disabled>
               <i data-icon="undo"></i>
@@ -197,22 +199,27 @@
             <i data-icon="add"></i><span data-i="add"></span>
           </button>
         </div>
+        <div class="columnNames" aria-hidden="true">
+          <span data-i="at"></span><span data-i="cueText"></span>
+        </div>
         <ol id="cues"></ol>
       </section>
       <section class="output card" data-aria="preview">
         <div class="toolhead">
           <h2>
-            <i data-icon="phone"></i><span data-i="preview"></span> <span class="ratio">9:16</span>
+            <i data-icon="phone"></i><span data-i="preview"></span
+            ><span data-i="compareShort"></span> <span class="ratio">9:16</span>
           </h2>
           <div class="tools">
             <button class="subtle" id="compare" aria-pressed="false" data-hint="compareTip">
-              <i data-icon="compare"></i><span data-i="compare"></span>
+              <i data-icon="compare"></i><span id="compareLabel"></span>
             </button>
             <button id="expand" class="subtle icon" data-hint="expand">
               <i data-icon="expand"></i>
             </button>
           </div>
         </div>
+        <div class="guideLine" id="viewHelp" aria-live="polite"></div>
         <div class="mat">
           <button id="screen" data-hint="play" class="portrait">
             <canvas width="720" height="1280" id="output" aria-hidden="true"></canvas>
@@ -247,6 +254,14 @@
             ><span data-i="title"></span
             ><input id="title" type="text" autocomplete="off" maxlength="60" data-ph="titlePh"
           /></label>
+          <label class="field" id="viewLabelsField" for="viewLabels">
+            <span data-i="labelsTitle"></span>
+            <select id="viewLabels">
+              <option value="" data-i="noLabels"></option>
+              <option value="zh" lang="zh-CN" data-i="zhLabels"></option>
+              <option value="en" lang="en" data-i="enLabels"></option>
+            </select>
+          </label>
           <div class="field">
             <span data-i="theme"></span>
             <div class="colors" role="group" data-aria="theme">
@@ -288,6 +303,9 @@
     >
     <script id="sample" type="application/octet-stream">
       /*SAMPLE*/
+    </script>
+    <script id="sampleZh" type="application/octet-stream">
+      /*SAMPLE_ZH*/
     </script>
     <script id="selectionSample" type="application/octet-stream">
       /*SELECTION*/

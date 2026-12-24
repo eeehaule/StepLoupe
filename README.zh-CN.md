@@ -1,46 +1,51 @@
 # StepLoupe
 
-**把电脑录屏做成手机上能跟着操作的竖屏教程。** 上方保留原界面，下方同步放大操作细节，中间一条线标出特写来自哪里。
+**把电脑录屏做成竖屏教程。** 上半屏保留完整窗口，观众能看到按钮在哪。下半屏同步放大框里的内容，按钮上的字也看得清。
 
-[**在线试用**](https://eeehaule.github.io/StepLoupe/?lang=zh) · [看 9 秒取景对比](https://eeehaule.github.io/StepLoupe/selection/?lang=zh) · [下载离线版 HTML](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
+[**在线试用**](https://eeehaule.github.io/StepLoupe/?lang=zh) · [看 9 秒对比](https://eeehaule.github.io/StepLoupe/selection/?lang=zh) · [下载离线版 HTML](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
 
-[![左侧是原录屏，右侧是 StepLoupe 实际导出的竖屏教程，依次演示换配色、加印章和保存海报](assets/preview.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh)
+[![左侧是原录屏，右侧是 StepLoupe 实际导出的竖屏教程，依次演示换配色、加印章和保存海报](assets/preview-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh)
 
-动图左侧是 [9.5 秒的原始录屏](assets/fieldprint.mp4)，右侧是用 StepLoupe 做出的成片。内置示例的三个步骤经过手动调整。点击“自动找重点”，就能在同一段录屏上试试自动定位。
+左边是 [9.5 秒电脑录屏](assets/fieldprint-zh.mp4)，右边是用 StepLoupe 导出的同一段视频。看第 4 秒，黄框移到「印章」，下方就放大了这个开关。三个位置都经过手动调整。
 
-### 录屏里没有鼠标，怎么找对按钮？
+## 先试一次
 
-[这段模拟报名表录屏](https://eeehaule.github.io/StepLoupe/selection/?lang=zh)的第二步要勾选“全选本页”，旧版却一直对着“导出所选”。新版能从整张表的变化里，找到复选框打勾这个小动作。
+1. [打开编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，点「播放示例」。留意「日落」「印章」和「保存海报」三个位置。想剪自己的视频，点「打开录屏」。
+2. 暂停在一次操作上，点原录屏中想放大的地方。电脑上看右边的竖屏预览，手机上点「竖屏预览」。拖动滑块调整放大倍数。
+3. 把进度条拖到下个操作，点「添加步骤」，再点新的位置。在开始时间旁写上给观众看的字幕。
+4. 点「导出」，选好时间范围，点「生成视频」。检查成片后点「下载视频」。建议用新版桌面 Chrome 或 Edge 导出。
 
-[**用原片试一次**](https://eeehaule.github.io/StepLoupe/?lang=zh&example=selection)。编辑器会在本机分析这段录屏。选中一张缩略图，点大图就能调整取景，满意后点击“采用这些步骤”。采用后可以撤销。
+点「隐藏放大」可以临时看看只保留整幅画面时的效果，不会改变导出结果。想让成片带上「原录屏」「框内放大」这两行字，在「上下对照」里设置「画面标注」。自己的录屏默认不加这两行字。
 
-这段录屏有三次操作。看操作前的最后一帧，v1.0.0 有 **1 次**把目标中心拍进特写，v1.1.0 有 **3 次**。两个版本都直接采用了自动建议。可查看[原片](demo/selection.mp4)、[旧版工程](demo/selection-v1.0.0.json)、[新版工程](demo/selection-v1.1.0.json)和[判定测试](tests/selection.test.mjs)。
+已有录屏就能用。无需登录、重录或提供鼠标轨迹。视频在浏览器里处理，不上传文件，也不加水印。
 
-## 先试一条录屏
+### 用一段没录到鼠标的录屏试试
 
-1. 点击播放内置示例，或打开自己的视频。建议用新版桌面 Chrome 或 Edge 导出。
-2. 在原片上点选要放大的位置。把进度条移到下一步，按住 **Shift** 点击新位置，就能添加步骤并对准目标。拖动取景框可以微调，播放器下方可改字幕。
-3. 点击“对比”，检查原界面缩小后哪些字难看清。点击“导出”，选好时间范围，再生成视频。先预览成片，满意后下载。
+[播放对比](https://eeehaule.github.io/StepLoupe/selection/?lang=zh)。模拟报名表的第二步要勾选「全选本页」。看左右两条视频的下半部分，左边放大了「导出所选」，右边放大了要勾选的方框。
 
-已有录屏可以直接用，无需重新录制或提供鼠标轨迹。视频在当前浏览器中处理，无需登录或配置 API 密钥。工具不上传素材，也不添加水印。
+[让工具自动找出这三步](https://eeehaule.github.io/StepLoupe/?lang=zh&example=selection)。点小图看每一步。如果黄框没对准，点大图上想放大的位置。三步都勾选时，点「使用选中的 3 步」。之后可以撤销。
 
-### 试着改一条 StepLoupe 自己的教程
+对这段录屏，我们检查了每次操作前的最后一帧，看看按钮或复选框的中心有没有出现在放大画面里。v1.0.0 对准了 **1 步**，v1.1.0 对准了 **3 步**。两个版本都直接采用自动建议。可查看[原录屏](demo/selection.mp4)、[旧版项目](demo/selection-v1.0.0.json)、[新版项目](demo/selection-v1.1.0.json)和[判定测试](tests/selection.test.mjs)。
 
-[下载可编辑示例包](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)（约 14 MB）。包里有离线编辑器、报名表对比和中英文教程。每套教程都有原录屏、手动调整过的九步工程、字幕和用 StepLoupe 剪出的 19 秒竖屏成片。录屏高亮了光标，剪短了部分等待时间。
+### 改一改这条操作教程
 
-解压后，在编辑器里打开 `ZH/StepLoupe-tour-source.mp4`，点击“项目 → 载入编辑”，选择 `ZH/StepLoupe-tour.json`。试试调整第四步的放大倍数，和 `ZH/StepLoupe-tour.mp4` 成片对照。
+[看 20 秒演示](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-zh.mp4) · [下载可编辑的示例包](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)
 
-## 适合哪些画面？
+示例包里有离线编辑器、报名表对比和中英文操作教程。每套教程都有原录屏、九步剪辑项目、字幕和约 21 秒的竖屏成片。录屏中的鼠标加了高亮，部分等待时间已剪短，九处放大位置都经过手动调整。
 
-软件界面缩进竖屏后，按钮上的字可能太小。只放大局部，观众又容易找不到按钮。你可以把原界面和特写同时放在一幅 9:16 画面里，也可以只保留其中一幅。
+解压后打开 `StepLoupe.html`，先打开 `ZH/StepLoupe-tour-source.mp4`，再点「项目文件」里的「打开已保存的项目」，选择 `ZH/StepLoupe-tour.json`。改一下第四步的放大倍数，与 `ZH/StepLoupe-tour.mp4` 对照。
+
+## 常用功能
+
+上下两幅画面来自同一刻。需要时可以切换到「只看放大」或「只看原图」。
 
 | 你想做什么 | 操作方法 |
 | --- | --- |
-| 找到操作位置 | 点击“自动找重点”。工具会根据画面局部变化和停顿给出建议。可以逐个改位置，取消勾选不需要的步骤。 |
-| 调整镜头 | 拖动时间轴上的标记或输入起始时间。每步可单独调整放大倍数。关闭“平滑移动”后，镜头直接切换。 |
-| 遮住固定区域 | 点击“遮挡”，在原片上框出要盖住的区域。全景和特写都会应用遮挡。 |
+| 自动选择放大的位置 | 点「自动找步骤」。工具根据画面变化和停顿给出建议。点小图逐步检查，取消勾选不需要的步骤。 |
+| 调整切换时间 | 拖动进度条上的标记或输入开始时间。取消勾选「平滑切换位置」后，放大画面直接跳到下一处。 |
+| 遮住固定区域 | 点「遮挡隐私」，框出要遮住的区域。上下两幅画面都会遮住同一处。 |
 | 导出竖屏视频 | 可选 720 × 1280 或 1080 × 1920，帧率为 30 fps。浏览器支持时可导出 MP4（H.264）或 WebM（VP9）。 |
-| 继续剪辑 | 打开“项目”保存当前画面的高清 PNG、SRT 字幕或 JSON 编辑文件。请单独保存原录屏。 |
+| 继续剪辑 | 在「项目文件」里保存当前画面 PNG、字幕 SRT 或剪辑项目 JSON。请单独保存原录屏。 |
 
 ## 发布前检查
 
@@ -51,7 +56,7 @@
 
 ## 键盘操作
 
-焦点在输入框和按钮以外时，按空格播放或暂停。按 **K** 在当前时间添加步骤。聚焦原片后用方向键移动取景框，按住 **Shift** 加速。**Ctrl/⌘ Z** 撤销，**Ctrl/⌘ Shift Z** 重做。
+焦点在输入框和按钮以外时，按空格播放或暂停。按 **K** 在当前时间添加步骤。点一下原录屏后用方向键移动方框，按住 **Shift** 加速。**Ctrl/⌘ Z** 撤销，**Ctrl/⌘ Shift Z** 重做。
 
 ## 从源码运行
 

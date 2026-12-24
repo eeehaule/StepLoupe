@@ -4,12 +4,16 @@ import { once } from 'node:events';
 import { writeFile } from 'node:fs/promises';
 import { launch } from './browser.mjs';
 const browser = await launch();
+const zh = process.argv.includes('--zh');
+const suffix = zh ? '-zh' : '';
 let ff;
 try {
   const page = await browser.newPage();
   await page.setContent('<input multiple type="file"><canvas width="1280" height="640"></canvas>');
-  await page.locator('input').setInputFiles(['assets/fieldprint.mp4', '.qa/demo-portrait.mp4']);
-  await page.evaluate(async () => {
+  await page
+    .locator('input')
+    .setInputFiles(['assets/fieldprint' + suffix + '.mp4', '.qa/demo-portrait' + suffix + '.mp4']);
+  await page.evaluate(async (zh) => {
     const videos = await Promise.all(
       Array.from(
         document.querySelector('input').files,
@@ -75,7 +79,15 @@ try {
       c.lineTo(91, 79);
       c.fill();
       label(127, 82, 'StepLoupe', 42, 760, '#113431', -1.6);
-      label(62, 148, 'Keep every click in context.', 48, 730, '#113431', -1.45);
+      label(
+        62,
+        148,
+        zh ? '把电脑录屏做成竖屏教程' : 'Turn recordings into phone tutorials',
+        zh ? 48 : 40,
+        730,
+        '#113431',
+        zh ? 0 : -1.2
+      );
       rect(64, 187, 704, 396, 10, 'white');
       picture(videos[0], 64, 187, 704, 396, 10);
       rect(891, 28, 338, 584, 24, '#0f3331');
@@ -94,9 +106,9 @@ try {
       label(799, 389, '9:16', 22, 720, '#0a6154', 1);
       return canvas.toDataURL().split(',')[1];
     };
-  });
+  }, zh);
   const frame = async (t) => Buffer.from(await page.evaluate((t) => window.frame(t), t), 'base64');
-  await writeFile('docs/social.png', await frame(1.52));
+  if (!zh) await writeFile('docs/social.png', await frame(4.5));
   ff = spawn(
     'ffmpeg',
     [
@@ -117,12 +129,13 @@ try {
       'scale=1040:520:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
       '-loop',
       '0',
-      'assets/preview.gif',
+      'assets/preview' + suffix + '.gif',
     ],
     { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true }
   );
   const exit = once(ff, 'close');
-  for (let i = 0; i < 114; i++) if (!ff.stdin.write(await frame(i / 12))) await once(ff.stdin, 'drain');
+  for (let i = 0; i < 114; i++)
+    if (!ff.stdin.write(await frame(i / 12))) await once(ff.stdin, 'drain');
   ff.stdin.end();
   if ((await exit)[0]) throw Error('GIF render failed');
 } finally {

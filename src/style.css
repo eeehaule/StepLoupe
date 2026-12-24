@@ -353,8 +353,14 @@ h2 {
   min-width: 0;
   gap: 9px;
 }
+.source-name h2 {
+  white-space: nowrap;
+}
 #filename {
   display: block;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--quiet);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -382,6 +388,37 @@ h2 {
 }
 .tools {
   gap: 4px;
+}
+.guideLine {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 16px 11px;
+  color: #314d53;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#instruction i {
+  color: var(--emerald);
+}
+#viewLabels {
+  width: 67%;
+  max-width: 240px;
+  min-width: 0;
+  font-size: 13px;
+}
+.columnNames {
+  display: grid;
+  grid-template-columns: 89px auto;
+  gap: 14px;
+  padding: 0 0 6px 57px;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.columnNames span:first-child {
+  text-align: center;
 }
 #board {
   position: relative;
@@ -456,6 +493,38 @@ h2 {
 }
 .play:hover {
   background: var(--emerald);
+}
+#play,
+#playMobile {
+  width: auto;
+  min-width: 96px;
+  font-size: 13px;
+  border-radius: 8px;
+  padding-inline: 10px;
+  background: var(--emerald);
+}
+#play:hover,
+#playMobile:hover {
+  background: var(--dark);
+}
+#open [data-i='openShort'],
+.output [data-i='compareShort'] {
+  display: none;
+}
+.output h2 {
+  white-space: nowrap;
+}
+.output .toolhead {
+  container-type: inline-size;
+}
+@container (max-width:354px) {
+  .output [data-i='preview'],
+  .output .ratio {
+    display: none;
+  }
+  .output [data-i='compareShort'] {
+    display: inline;
+  }
 }
 .play svg {
   width: 16px;
@@ -1179,6 +1248,7 @@ dialog::backdrop {
   }
   #mobilePlayer input {
     flex: 1;
+    min-width: 44px;
   }
   .settings {
     gap: 16px;
@@ -1210,8 +1280,7 @@ dialog::backdrop {
   }
   .gh i,
   nav .sep,
-  .source-name > i,
-  .demo {
+  .source-name > i {
     display: none;
   }
   #editor {
@@ -1343,7 +1412,7 @@ dialog::backdrop {
   .topIn {
     min-height: 58px;
   }
-  #open span,
+  #open i,
   .zoom > span,
   .total,
   .sourcefoot #project span {
@@ -1353,8 +1422,7 @@ dialog::backdrop {
     padding: 0 5px;
   }
   #open {
-    width: 36px;
-    padding: 0;
+    padding-inline: 8px;
   }
   .tools {
     gap: 1px;
@@ -1523,7 +1591,7 @@ dialog:has(.reviewBoard) {
   display: flex;
   justify-content: flex-start;
   gap: 10px;
-  font: 14px var(--mono);
+  font-size: 14px;
   min-height: 45px;
 }
 .shot span {
@@ -1531,6 +1599,7 @@ dialog:has(.reviewBoard) {
 }
 .shot small {
   display: block;
+  font-variant-numeric: tabular-nums;
   margin-top: 3px;
   font:
     500 12px/1.4 system-ui,
@@ -1570,5 +1639,206 @@ dialog:has(.reviewBoard) {
     gap: 5px;
     font-size: 12px;
     padding: 4px;
+  }
+}
+#content #reviewWarning {
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#content:has(.reviewBoard) {
+  gap: 12px;
+}
+@media (max-width: 1140px) {
+  .guideLine {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .source-name {
+    gap: 6px;
+  }
+}
+@media (max-width: 900px) {
+  .guideLine {
+    font-size: 14px;
+  }
+  .mat .portrait {
+    width: min(100%, 34svh, clamp(122px, calc((100svh - 322px) * 0.5625), 380px));
+  }
+}
+@media (max-width: 680px) {
+  .source-name:has(.demo:not([hidden])) #filename {
+    display: none;
+  }
+  .source-name {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .source-name h2 {
+    font-size: 13px;
+  }
+  .source-name #filename,
+  .source-name .demo {
+    max-width: 100%;
+    font-size: 11px;
+  }
+  .source-name .demo {
+    padding: 1px 5px;
+  }
+  .source .toolhead .tools {
+    flex: none;
+  }
+  .guideLine {
+    font-size: 13px;
+    padding-inline: 10px;
+    min-height: 30px;
+    padding-bottom: 9px;
+  }
+  .columnNames {
+    grid-template-columns: 74px auto;
+    gap: 10px;
+    padding-left: 42px;
+  }
+  .hint {
+    font-size: 12px;
+  }
+}
+@media (max-width: 485px) {
+  .mat .portrait {
+    width: min(100%, 34svh, clamp(120px, calc((100svh - 314px) * 0.5625), 380px));
+  }
+  .checks {
+    flex-wrap: wrap;
+  }
+  #content:has(.reviewBoard) {
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+  #content:has(.reviewBoard) p {
+    line-height: 1.5;
+  }
+  #reviewWarning + .dialogActions .btn {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .source .scrub {
+    gap: 6px;
+  }
+  .source .scrub #ruler {
+    margin-inline: 5px;
+  }
+  #play,
+  #playMobile {
+    min-width: 84px;
+    padding-inline: 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #play svg,
+  #playMobile svg {
+    width: 13px;
+  }
+  #open [data-i='openShort'] {
+    display: inline;
+  }
+  #open [data-i='open'] {
+    display: none;
+  }
+}
+@media (min-width: 408px) and (max-width: 485px) {
+  #open [data-i='openShort'] {
+    display: none;
+  }
+  #open [data-i='open'] {
+    display: inline;
+  }
+}
+@media (min-width: 377px) and (max-width: 407px) {
+  :lang(zh) #open [data-i='openShort'] {
+    display: none;
+  }
+  :lang(zh) #open [data-i='open'] {
+    display: inline;
+  }
+}
+@media (max-width: 355px) {
+  .source-name h2 {
+    font-size: 12px;
+  }
+  #content .shot canvas {
+    width: 56px;
+  }
+}
+@media (max-width: 680px) and (max-height: 680px) {
+  .output .toolhead {
+    min-height: 40px;
+  }
+  .mat {
+    padding: 6px;
+    min-height: 0;
+  }
+  .mat .portrait {
+    width: min(100%, clamp(148px, calc((100svh - 282px) * 0.5625), 256px));
+  }
+  #mobilePlayer {
+    padding: 9px 10px 0;
+  }
+  .guideLine {
+    font-size: 12px;
+    padding-bottom: 6px;
+    min-height: 22px;
+  }
+}
+@media (max-height: 720px) and (max-width: 730px) {
+  dialog:has(.reviewBoard) {
+    max-height: 97dvh;
+  }
+  dialog:has(.reviewBoard) .modalHead {
+    min-height: 44px;
+    padding: 5px 10px 5px 15px;
+  }
+  dialog:has(.reviewBoard) .modalHead h2 {
+    font-size: 16px;
+  }
+  #content:has(.reviewBoard) {
+    gap: 6px;
+    padding: 9px 13px 12px;
+  }
+  #content:has(.reviewBoard) p,
+  #content:has(.reviewBoard) .line {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .reviewInfo {
+    margin-top: 0;
+  }
+  .reviewBoard {
+    gap: 0;
+  }
+  #content .results {
+    max-height: min(25dvh, 155px);
+    padding: 1px;
+  }
+  .shot {
+    padding-block: 1px;
+  }
+  .shot small {
+    margin-top: 0;
+  }
+  .shot canvas {
+    width: 60px;
+  }
+  .suggestMap canvas {
+    max-height: 22dvh;
+  }
+}
+@media (min-width: 375px) and (max-width: 393px) {
+  .topIn h1 {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .topIn {
+    column-gap: 5px;
   }
 }
