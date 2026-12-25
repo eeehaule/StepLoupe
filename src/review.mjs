@@ -1,8 +1,8 @@
 import { t } from './i18n.mjs';
-import { clamp, focusRect, round, setTarget, timecode } from './model.mjs';
+import { contain, focusRect, setTarget, timecode } from './model.mjs';
 import { $, element, button, label } from './ui.mjs';
-import { bindSurface, showDrawing, showFrame } from './surface.mjs';
-import { MAX_ZOOM, MIN_ZOOM } from './framing.mjs';
+import { bindSurface, copyFrame, showDrawing, showFrame } from './surface.mjs';
+import { zoomLimits, replaceFrame, scaleBox, frameSize } from './framing.mjs';
 
 // Only the proposed cues change here. The source stills have already been
 // masked, and both the main view and the small crops are derived from them.
@@ -15,10 +15,7 @@ export function reviewFocus(proposed, shots, source) {
   const canvas = element('canvas', '', { id: 'reviewFrame', tabIndex: 0 });
   canvas.setAttribute('role', 'group');
   canvas.setAttribute('aria-label', t('reviewKeys'));
-  const box = $('focusBox').cloneNode(true);
-  box.id = 'reviewBox';
-  box.querySelector('.gripLabel span').removeAttribute('id');
-  box.hidden = false;
+  const box = copyFrame($('focusBox'), 'reviewBox');
   const drawing = element('div', 'drawing', { hidden: true });
   drawing.setAttribute('aria-hidden', 'true');
   surface.append(canvas, box, drawing);
@@ -27,7 +24,8 @@ export function reviewFocus(proposed, shots, source) {
   status.setAttribute('aria-live', 'polite');
   let current = 0;
   const reset = button(t('resetAim'), 'reset', 'mini', () => {
-    Object.assign(proposed[current], originals[current]);
+    replaceFrame(proposed[current], suggested(current));
+    touched.delete(current);
     choose('move');
     render();
     canvas.focus({ preventScroll: true });
@@ -40,7 +38,7 @@ export function reviewFocus(proposed, shots, source) {
   const modes = element('div', 'modeSwitch');
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', t('framing'));
-  const move = button(t('pointTool'), 'pointer', 'subtle', () => choose('move'));
+  const move = button(t('adjustTool'), 'pointer', 'subtle', () => choose('move'));
   const draw = button(t('drawTool'), 'rect', 'subtle', () =>
     choose(surface.dataset.mode === 'draw' ? 'move' : 'draw')
   );
@@ -64,6 +62,28 @@ export function reviewFocus(proposed, shots, source) {
     draw.setAttribute('aria-pressed', String(mode === 'draw'));
   }
   choose('move');
+  const autoFits = shots.filter((shot) => shot?.fit).length;
+  let fitted = autoFits > 0;
+  function suggested(i) {
+    return (fitted && shots[i]?.fit) || originals[i];
+  }
+  for (let i = 0; i < proposed.length; i++) replaceFrame(proposed[i], suggested(i));
+  const touched = new Set();
+  const fitSwitch = element('label', 'fitSwitch');
+  const fit = element('input', '', { id: 'fitTargets', type: 'checkbox', checked: fitted });
+  fitSwitch.append(fit, document.createTextNode(t('fitTargets')));
+  fitSwitch.hidden = !fitted;
+  host.append(fitSwitch);
+  fit.onchange = () => {
+    controls.cancel();
+    fitted = fit.checked;
+    proposed.forEach((c, i) => {
+      if (!shots[i] || touched.has(i)) return;
+      replaceFrame(c, suggested(i));
+      drawCrop(thumbs[i], shots[i].clean, c);
+    });
+    render();
+  };
   const thumbs = proposed.map((c, i) => {
     const shot = shots[i];
     if (!shot) return null;
@@ -73,19 +93,25 @@ export function reviewFocus(proposed, shots, source) {
   });
   function drawCrop(thumb, frame, c) {
     const r = focusRect(c, frame.width, frame.height);
-    thumb.getContext('2d').drawImage(frame, r.x, r.y, r.w, r.h, 0, 0, thumb.width, thumb.height);
+    const d = contain(r.w, r.h, { x: 0, y: 0, w: thumb.width, h: thumb.height });
+    const ctx = thumb.getContext('2d');
+    ctx.fillStyle = '#142b32';
+    ctx.fillRect(0, 0, thumb.width, thumb.height);
+    ctx.drawImage(frame, r.x, r.y, r.w, r.h, d.x, d.y, d.w, d.h);
   }
   function render() {
     const shot = shots[current];
     if (!shot) return;
     const c = proposed[current],
-      orig = originals[current];
+      orig = suggested(current);
     drawCrop(thumbs[current], shot.clean, c);
     showFrame(box, project, c, showDrawing(drawing, controls.active));
-    reset.disabled = c.x === orig.x && c.y === orig.y && c.z === orig.z;
-    minus.disabled = c.z <= MIN_ZOOM;
-    plus.disabled = c.z >= MAX_ZOOM;
-    scale.textContent = c.z.toFixed(1) + '×';
+    reset.disabled =
+      c.x === orig.x && c.y === orig.y && c.z === orig.z && c.w === orig.w && c.h === orig.h;
+    const { min, max } = zoomLimits(c);
+    minus.disabled = c.z <= min;
+    plus.disabled = c.z >= max;
+    scale.textContent = frameSize(c, source);
     const coordinates = t('boxPosition')
       .replace('{x}', String(Math.round(c.x * 100)))
       .replace('{y}', String(Math.round(c.y * 100)));
@@ -97,6 +123,7 @@ export function reviewFocus(proposed, shots, source) {
   }
   function select(i) {
     controls.cancel();
+    controls.clearCandidate();
     current = i;
     const shot = shots[i];
     choose('move');
@@ -121,10 +148,13 @@ export function reviewFocus(proposed, shots, source) {
   function zoom(step) {
     if (!shots[current] || controls.active) return;
     const c = proposed[current];
-    c.z = clamp(round(c.z + step, 1), MIN_ZOOM, MAX_ZOOM);
+    replaceFrame(c, scaleBox(c, c.z + step));
+    touched.add(current);
     render();
   }
   const controls = bindSurface(surface, {
+    getImage: () => canvas,
+    smart: () => (fitted && surface.dataset.mode === 'move' ? shots[current]?.rects : null),
     enabled: () => !!shots[current],
     start() {
       canvas.focus({ preventScroll: true });
@@ -132,11 +162,12 @@ export function reviewFocus(proposed, shots, source) {
     },
     update: render,
     cancel(drag) {
-      Object.assign(drag.cue, drag.initial);
+      replaceFrame(drag.cue, drag.initial);
       render();
     },
     finish(drag) {
-      if (drag.kind === 'draw' && drag.moved) choose('move');
+      touched.add(current);
+      if (drag.kind === 'draw') choose('move');
       render();
     },
   });
@@ -179,6 +210,7 @@ export function reviewFocus(proposed, shots, source) {
     e.preventDefault();
     const c = proposed[current],
       d = e.shiftKey ? 0.05 : 0.005;
+    touched.add(current);
     setTarget(
       c,
       c.x + (e.key === 'ArrowRight' ? d : e.key === 'ArrowLeft' ? -d : 0),

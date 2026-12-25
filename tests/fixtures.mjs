@@ -188,6 +188,10 @@ try {
     return path;
   }
   await open(offset);
+  // New recordings start with the entire screen. Exercise both the overview
+  // and the close-up pixel below using the same explicit layout as before.
+  assert.equal(await at('[data-layout="overview"]').getAttribute('aria-pressed'), 'true');
+  await at('[data-layout="duo"]').click();
   assert.equal(await at('#seek').getAttribute('max'), '5');
   assert.equal(await at('#time').textContent(), '00:00.00');
   await at('#seek').evaluate((s) => {

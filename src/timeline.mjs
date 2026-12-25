@@ -25,3 +25,50 @@ export function dragTime(project, index, fraction) {
   if (lo > hi || !fraction) return t;
   return round(clamp(round(t + fraction * source.duration, 2), lo, hi));
 }
+
+// Touch hit adjustment may dispatch a filmstrip tap to a nearby numbered
+// marker or the insert button. Use the actual contact position so a seek
+// below the button never changes a cut or commits a draft.
+export function guardFilmstrip(ruler, rail, onSeek) {
+  let redirected = null;
+  function move(e) {
+    if (e.pointerId !== redirected) return;
+    const r = ruler.getBoundingClientRect();
+    onSeek(clamp((e.clientX - r.left) / r.width, 0, 1));
+  }
+  ruler.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType !== 'touch' || !e.isPrimary || !e.target.closest('.mark,#placeStep'))
+        return;
+      const area = rail.getBoundingClientRect();
+      if (
+        e.clientY < area.top ||
+        e.clientY > area.bottom ||
+        e.clientX < area.left ||
+        e.clientX > area.right
+      )
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      redirected = e.pointerId;
+      ruler.setPointerCapture(redirected);
+      rail.focus({ preventScroll: true });
+      move(e);
+    },
+    true
+  );
+  ruler.addEventListener(
+    'touchstart',
+    (e) => {
+      if (redirected !== null && e.cancelable) e.preventDefault();
+    },
+    { passive: false }
+  );
+  ruler.addEventListener('pointermove', move);
+  const finish = (e) => {
+    if (e.pointerId === redirected) redirected = null;
+  };
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    ruler.addEventListener(event, finish);
+}

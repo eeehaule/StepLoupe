@@ -34,13 +34,16 @@ import {
   parseTime,
   themes,
 } from './model.mjs';
-import { markerSlots, dragTime } from './timeline.mjs';
+import { markerSlots, dragTime, guardFilmstrip } from './timeline.mjs';
 import { bindSurface, showFrame, showDrawing } from './surface.mjs';
-import { MIN_ZOOM, MAX_ZOOM } from './framing.mjs';
+import { scaleBox, zoomLimits, replaceFrame, frameSize } from './framing.mjs';
 import { createFilm, createStrip, paintCrop } from './strip.mjs';
 import { makeRenderer, maskLayer } from './render.mjs';
 import { inspect, fail } from './media.mjs';
 import { projectFiles, exportDialog, suggestSteps, expandPreview } from './panels.mjs';
+import { previewLesson } from './lesson.mjs';
+import { findControls } from './controls.mjs';
+import { editPixels } from './precision.mjs';
 
 const render = makeRenderer($('output'));
 const overlay = $('overlay'),
@@ -56,7 +59,9 @@ let media = null,
 let selected = 0,
   maskMode = false,
   boxMode = false,
+  smartMode = true,
   choosingTime = false,
+  draft = null,
   insertionStart = 0,
   compare = false,
   markerDrag = null,
@@ -71,8 +76,16 @@ const clone = () => structuredClone(p);
 const strip = createStrip($('cues'), () => p);
 const film = createFilm($('film'), () => p);
 const mobile = window.matchMedia('(max-width:900px)');
+function placeGuideEntry() {
+  const guide = $('tryGuide');
+  const parent = mobile.matches ? $('smallTabs') : document.querySelector('.steps');
+  if (guide.parentElement !== parent) parent.append(guide);
+  const title = guide.querySelector('b');
+  title.dataset.i = mobile.matches ? 'guideTab' : 'tryGuide';
+  title.textContent = t(title.dataset.i);
+}
 function showPreview(value) {
-  if (value && choosingTime) setInsertion(false);
+  if (value && choosingTime) cancelInsertion();
   $('editor').classList.toggle('isPreview', value);
   $('showEdit').setAttribute('aria-pressed', String(!value));
   $('showPreview').setAttribute('aria-pressed', String(value));
@@ -139,7 +152,7 @@ function sampleCopy() {
   if (!isDemo) return null;
   return t(file.name === 'Fieldprint-zh.mp4' ? 'demoCopyZh' : 'demoCopy');
 }
-async function openExample(selection = false) {
+async function openExample(selection = false, entry = 1) {
   const zh = currentLanguage() === 'zh';
   const str = atob(
     $(selection ? 'selectionSample' : zh ? 'sampleZh' : 'sample').textContent.trim()
@@ -154,6 +167,14 @@ async function openExample(selection = false) {
     }
   );
   await loadFile(sample, !selection);
+  if (
+    !selection &&
+    file === sample &&
+    Number.isInteger(entry) &&
+    entry > 1 &&
+    entry <= p.cues.length
+  )
+    jump(entry - 1);
   // Only analyze this embedded recording. A canceled replacement must keep the user's edits.
   if (selection && file === sample && meta.canDecode && !$('panel').open) await suggestSteps(api());
 }
@@ -333,7 +354,7 @@ function resizeStage() {
   overlay.height = Math.round(sh * dpr);
   draw();
 }
-function drawSelection(time, interpolate) {
+function drawSelection(time, interpolate, project) {
   const { width: w, height: h } = overlay;
   if (!w || !h) return;
   const kx = w / meta.width,
@@ -348,7 +369,7 @@ function drawSelection(time, interpolate) {
   const target = $('focusBox');
   const region = $('drawRect');
   const painting = showDrawing(region, surface.active);
-  target.hidden = maskMode || p.layout === 'overview';
+  target.hidden = maskMode || project.layout === 'overview';
   if (maskMode) {
     const masks = p.masks.slice();
     if (surface.active?.kind === 'mask' && surface.active.area) masks.push(surface.active.area);
@@ -371,10 +392,20 @@ function drawSelection(time, interpolate) {
     return;
   }
   if (target.hidden) return;
-  showFrame(target, p, viewAt(p, time, interpolate), !media.paused || painting);
+  showFrame(target, project, viewAt(project, time, interpolate), !media.paused || painting);
+}
+function previewProject(time) {
+  // While placing a new step its target only exists in the preview. Undo,
+  // autosave prompts, thumbnails, and the adjacent step never see a draft.
+  const pending = surface.active?.inserting ? surface.active.cue : draft;
+  if (!pending) return p;
+  const cues = p.cues.slice();
+  cues.splice(selected + 1, 0, { ...pending, t: time, text: '' });
+  return { ...p, cues, layout: p.layout === 'overview' ? 'duo' : p.layout };
 }
 function draw() {
   if (!media || !p) return;
+  if (!media.paused || media.seeking) surface.clearCandidate();
   const time = now(),
     idx = activeIndex(p.cues, time);
   if (selected !== idx) select(idx);
@@ -382,15 +413,16 @@ function draw() {
   // Playback and full previews still use the same transitions as export.
   const phonePreview = mobile.matches && $('editor').classList.contains('isPreview');
   const interpolate = !media.paused || !!largeRenderer || phonePreview;
+  const project = previewProject(time);
   if (media.readyState >= 2) {
-    const opts = { layout: compare ? 'overview' : p.layout, interpolate };
+    const opts = { layout: compare ? 'overview' : project.layout, interpolate };
     if (mobile.matches && !phonePreview) {
-      paintCrop($('previewCrop'), media, p, viewAt(p, time, interpolate), opts.layout);
+      paintCrop($('previewCrop'), media, project, viewAt(project, time, interpolate), opts.layout);
     }
-    render(media, p, time, opts);
+    render(media, project, time, opts);
     if (largeRenderer) largeRenderer(media, p, time, opts);
   }
-  drawSelection(time, interpolate);
+  drawSelection(time, interpolate, project);
   for (const id of ['seek', 'seekMobile', 'lightSeek']) if ($(id)) $(id).value = String(time);
   text('time', timecode(time, true));
   text('tMobile', timecode(time, true));
@@ -409,10 +441,9 @@ function select(index) {
   $('prevCue').disabled = selected === 0;
   $('nextCue').disabled = selected === p.cues.length - 1;
   text('count', selected + 1 + ' / ' + p.cues.length);
-  text('monitorStep', t('stepNumber').replace('{n}', selected + 1));
-  text('boxStep', $('monitorStep').textContent);
+  text('boxStep', t('stepNumber').replace('{n}', selected + 1));
   updateRange();
-  syncZoom();
+  syncStepFields();
   revealStep(selected);
 }
 function updateRange() {
@@ -439,19 +470,31 @@ function arrangeMarkers() {
   }
 }
 function syncZoom() {
-  const z = p.cues[selected].z;
-  const value = z.toFixed(1) + '×';
+  const frame = surface.active?.inserting ? surface.active.cue : draft || p.cues[selected];
+  const { z } = frame,
+    { min, max } = zoomLimits(frame);
+  const value = frameSize(frame, meta);
+  const disabled = (choosingTime && !draft) || maskMode;
+  $('zoom').disabled = disabled || min === max;
+  $('scale').disabled = disabled;
+  $('zoom').min = min;
+  // Keep the comfortable 1–12 range for normal work, expanding for small
+  // targets. Don't move the slider bounds under a pointer while it drags.
+  if (pendingInput?.id !== 'zoom' || z > +$('zoom').max)
+    $('zoom').max = Math.min(max, Math.max(12, Math.ceil(z * 1.3)));
   $('zoom').value = z;
-  $('zoomIn').disabled = z >= MAX_ZOOM;
-  $('zoomOut').disabled = z <= MIN_ZOOM;
-  text('scale', value);
-  const power = $('cues').children[selected]?.querySelector('.x');
-  if (power) power.textContent = value;
+  $('zoomIn').disabled = disabled || z >= max;
+  $('zoomOut').disabled = disabled || z <= min;
+  $('zoom').setAttribute('aria-valuetext', value + (frame.w ? ' px' : ''));
+  label($('scale'), t('fine') + ' ' + value + (frame.w ? ' px' : ''));
+  $('scale').title = t('precise');
+  text('dimensions', value);
 }
-function jump(i) {
+function jump(i, toShot = false) {
   if (choosingTime) setInsertion(false);
   finishInput();
-  seek(p.cues[i].t);
+  const cue = p.cues[i];
+  seek(toShot ? (cue.still ?? cue.t) : cue.t);
   revealStep(i);
 }
 function revealStep(i) {
@@ -475,102 +518,118 @@ function retime(i, time) {
   jump(i);
   return true;
 }
+function syncStepFields() {
+  const step = p.cues[selected];
+  const number = String(selected + 1).padStart(2, '0');
+  text('editIndex', number);
+  label($('caption'), t('cueText') + ' ' + number);
+  label($('deleteStep'), t('del') + ' ' + number);
+  $('deleteStep').disabled = p.cues.length < 2;
+  const stamp = $('startTime');
+  stamp.readOnly = !selected;
+  label(stamp, selected ? t('at') + ' ' + number : t('first'));
+  if (document.activeElement !== stamp) stamp.value = timecode(step.t, true);
+  if (document.activeElement !== $('caption')) $('caption').value = step.text;
+}
+function updateStepLabel(row, step, i) {
+  const name =
+    step.text.trim() || (step.unframed ? t('blankStep') : t('unnamed').replace('{n}', i + 1));
+  row.querySelector('.stepName').textContent = name;
+  const shot = timecode(step.still ?? step.t, true);
+  row.querySelector('.stepTime').textContent = shot;
+  const timing =
+    step.still != null && step.still !== step.t
+      ? t('lessonTime') + ' ' + shot + ' · ' + t('at') + ' ' + timecode(step.t, true)
+      : shot;
+  label(row.firstElementChild, [t('go') + ' ' + (i + 1), name, timing].join(' · '));
+}
+function editStepFields() {
+  const stamp = $('startTime'),
+    field = $('caption');
+  stamp.onfocus = () => {
+    pause();
+    stamp.select();
+  };
+  stamp.onchange = () => {
+    const i = selected;
+    const time = parseTime(stamp.value);
+    if (i && time !== p.cues[i].t && retime(i, time)) {
+      const mark = $('marks').children[i],
+        step = p.cues[i];
+      mark.style.left = (step.t / meta.duration) * 100 + '%';
+      label(mark, t('go') + ' ' + String(i + 1).padStart(2, '0') + ' · ' + timecode(step.t, true));
+      updateStepLabel($('cues').children[i], step, i);
+      strip.refresh(i);
+      updateStepLabel($('cues').children[i - 1], p.cues[i - 1], i - 1);
+      strip.refresh(i - 1);
+      updateRange();
+    }
+    stamp.value = timecode(p.cues[i].t, true);
+  };
+  stamp.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter') stamp.blur();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      stamp.value = timecode(p.cues[selected].t, true);
+      stamp.blur();
+    }
+  };
+  let originalCaption;
+  field.onfocus = () => {
+    pause();
+    originalCaption = p.cues[selected].text;
+  };
+  field.oninput = () => {
+    if (!canEdit()) return;
+    startInput('caption' + selected);
+    p.cues[selected].text = field.value;
+    updateStepLabel($('cues').children[selected], p.cues[selected], selected);
+    draw();
+  };
+  field.onblur = finishInput;
+  field.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      field.value = p.cues[selected].text = originalCaption;
+      updateStepLabel($('cues').children[selected], p.cues[selected], selected);
+      draw();
+      field.blur();
+    } else if (e.key === 'Enter') field.blur();
+  };
+  on('deleteStep', () => {
+    if (!canEdit() || choosingTime || p.cues.length < 2) return;
+    pause();
+    modify(() => {
+      deleteCue(p, selected);
+      selected = activeIndex(p.cues, now());
+    }, true);
+    $('cues').children[selected]?.firstChild.focus({ preventScroll: true });
+  });
+}
+
 function drawList() {
   const items = document.createDocumentFragment(),
     markers = document.createDocumentFragment();
   p.cues.forEach((step, i) => {
     const row = element('li', 'row'),
       no = String(i + 1).padStart(2, '0');
-    const num = button('', null, 'number', () => jump(i));
+    const num = button('', null, 'number', () => jump(i, true));
     const tile = element('canvas', 'cueImage', { width: 222, height: 120 });
     tile.dataset.index = String(i);
     tile.setAttribute('aria-hidden', 'true');
-    num.append(element('span', 'ordinal', { textContent: no }), tile);
-    label(num, t('go') + ' ' + no);
-    const stamp = element('input', 'stamp', {
-      type: 'text',
-      inputMode: 'decimal',
-      readOnly: !i,
-      value: timecode(step.t, true),
-    });
-    label(stamp, i ? t('at') + ' ' + no : t('first'));
-    stamp.onfocus = () => {
-      jump(i);
-      stamp.select();
-    };
-    stamp.onchange = () => {
-      const time = parseTime(stamp.value);
-      if (i && retime(i, time)) {
-        const mark = $('marks').children[i];
-        mark.style.left = (step.t / meta.duration) * 100 + '%';
-        label(mark, t('go') + ' ' + no + ' · ' + timecode(step.t, true));
-        strip.refresh(i);
-        updateRange();
-      }
-      stamp.value = timecode(step.t, true);
-    };
-    stamp.onkeydown = (e) => {
-      if (e.key === 'Enter') stamp.blur();
-      if (e.key === 'Escape') {
-        stamp.value = timecode(step.t, true);
-        stamp.blur();
-      }
-    };
-    const field = element('input', 'cueText', {
-      type: 'text',
-      value: step.text,
-      placeholder: t('cuePh'),
-      enterKeyHint: 'done',
-      maxLength: 96,
-      autocomplete: 'off',
-    });
-    label(field, t('cueText') + ' ' + no);
-    let originalCaption;
-    field.onfocus = () => {
-      if (choosingTime) setInsertion(false);
-      originalCaption = step.text;
-      if (selected !== i) jump(i);
-      else pause();
-    };
-    field.oninput = () => {
-      startInput('caption' + i);
-      step.text = field.value;
-      draw();
-    };
-    field.onblur = finishInput;
-    field.onkeydown = (e) => {
-      if (e.isComposing) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        field.value = step.text = originalCaption;
-        draw();
-        field.blur();
-      } else if (e.key === 'Enter') field.blur();
-    };
-    const power = element('span', 'x', { textContent: step.z.toFixed(1) + '×' });
-    const remove = button('', 'trash', 'remove subtle icon', () => {
-      if (choosingTime) setInsertion(false);
-      pause();
-      modify(() => {
-        deleteCue(p, i);
-        selected = activeIndex(p.cues, now());
-      }, true);
-      $('cues').children[Math.min(i, p.cues.length - 1)]?.firstChild.focus();
-    });
-    label(remove, t('del') + ' ' + no);
-    remove.disabled = p.cues.length < 2;
-    const pen = element('span', 'captionIcon');
-    pen.innerHTML = icon('edit');
-    row.append(num, stamp, field, pen, power, remove);
-    row.onclick = (e) => {
-      if (!e.target.closest('button,input')) jump(i);
-    };
+    const caption = element('span', 'stepName');
+    const time = element('span', 'stepTime');
+    num.append(element('span', 'ordinal', { textContent: no }), tile, time, caption);
+    row.append(num);
+    updateStepLabel(row, step, i);
     items.append(row);
     const mark = button(String(i + 1), null, 'mark');
     mark.style.left = (step.t / meta.duration) * 100 + '%';
     label(mark, t('go') + ' ' + no + ' · ' + timecode(step.t, true));
     mark.onclick = () => jump(i);
-    if (i) bindMarker(mark, i, stamp);
+    if (i) bindMarker(mark, i);
     markers.append(mark);
   });
   $('cues').replaceChildren(items);
@@ -590,7 +649,7 @@ function cancelMarker() {
   syncAll();
   seek(drag.startTime);
 }
-function bindMarker(mark, i, stamp) {
+function bindMarker(mark, i) {
   mark.onpointerdown = (e) => {
     if (e.button !== 0 || !canEdit() || markerDrag || surface.active || !e.isPrimary) return;
     if (choosingTime) setInsertion(false);
@@ -613,9 +672,14 @@ function bindMarker(mark, i, stamp) {
     d.moved = true;
     mark.classList.add('retiming');
     const time = dragTime(d.before, i, (e.clientX - d.x) / d.width);
-    if (time === p.cues[i].t || !adjustTime(p, i, time)) return;
+    const previousShot = p.cues[i - 1].still;
+    if (time === p.cues[i].t || !adjustTime(p, i, time, d.before)) return;
+    if (previousShot !== p.cues[i - 1].still) {
+      updateStepLabel($('cues').children[i - 1], p.cues[i - 1], i - 1);
+      strip.refresh(i - 1);
+    }
     mark.style.left = (time / meta.duration) * 100 + '%';
-    stamp.value = timecode(time, true);
+    updateStepLabel($('cues').children[i], p.cues[i], i);
     seek(time);
     strip.refresh(i);
   };
@@ -626,7 +690,7 @@ function bindMarker(mark, i, stamp) {
     markerDrag = null;
     mark.classList.remove('retiming');
     commit(d.before);
-    label(mark, t('go') + ' ' + (i + 1) + ' · ' + stamp.value);
+    label(mark, t('go') + ' ' + (i + 1) + ' · ' + timecode(p.cues[i].t, true));
     if (d.moved) jump(i);
   };
   mark.onpointercancel = mark.onlostpointercapture = (e) => {
@@ -635,13 +699,29 @@ function bindMarker(mark, i, stamp) {
 }
 function syncPlacement(time, valid) {
   const ready = choosingTime && valid;
+  const stepNumber = t('stepNumber').replace('{n}', selected + (ready ? 2 : 1));
+  if ($('monitorStep').textContent !== stepNumber) text('monitorStep', stepNumber);
+  if (!ready) draft = null;
+  else if (!draft) draft = { ...p.cues[selected], text: '' };
+  syncZoom();
   const single = !isDemo && p.cues.length === 1;
+  const starting = !!p.cues[0].unframed && !maskMode && !choosingTime && !boxMode;
+  $('editor').classList.toggle('starting', starting);
   $('newStep').disabled = choosingTime && !valid;
   $('placeStep').hidden = !ready;
   if (ready) $('placeStep').style.left = (time / meta.duration) * 100 + '%';
   $('editor').classList.toggle('readyToPlace', ready);
-  const add = choosingTime ? 'confirmStep' : single ? 'firstAction' : 'add';
+  const add = choosingTime
+    ? 'confirmStep'
+    : p.cues[0].unframed
+      ? 'addFirst'
+      : single
+        ? 'firstAction'
+        : 'add';
   $('newStep').querySelector('span').textContent = t(add);
+  $('newStep').dataset.short = t(
+    choosingTime ? 'hereShort' : p.cues[0].unframed ? 'firstShort' : 'addShort'
+  );
   label($('newStep'), t(add === 'add' ? 'addTip' : add));
   $('captionsOffTag').hidden = choosingTime || p.captions;
   const action = maskMode
@@ -654,16 +734,18 @@ function syncPlacement(time, valid) {
           : 'pickFrame'
         : compare
           ? 'viewComparison'
-          : p.layout === 'overview'
-            ? 'viewFull'
-            : single
-              ? 'pointFirst'
+          : starting
+            ? 'pointFirst'
+            : p.layout === 'overview'
+              ? 'viewFull'
               : 'moveBox';
   text('pickHelp', t(action));
   text(
     'touchTip',
     maskMode || compare || p.layout === 'overview'
-      ? ''
+      ? starting
+        ? t('pointTouch')
+        : ''
       : t(
           boxMode
             ? 'drawTouch'
@@ -676,27 +758,32 @@ function syncPlacement(time, valid) {
                 : 'moveTouch'
         )
   );
-  const hint = ready
-    ? t('readyTime').replace('{time}', timecode(time, true))
-    : t(
-        choosingTime
-          ? mobile.matches
-            ? 'selectTimeMobile'
-            : 'selectTime'
-          : maskMode
-            ? 'maskPlace'
-            : 'addNext'
-      );
+  let hint = t(maskMode ? 'maskPlace' : 'addNext');
+  if (ready) hint = stepNumber + ' · ' + timecode(time, true);
+  else if (choosingTime) {
+    const moved = Math.abs(insertionStart - time) > 0.003;
+    const key = moved
+      ? time > meta.duration - 0.04
+        ? 'atEnd'
+        : 'nearCut'
+      : mobile.matches
+        ? 'selectTimeMobile'
+        : 'selectTime';
+    hint = t(key);
+  }
   if ($('nextHint').textContent !== hint) text('nextHint', hint);
 }
 function syncGuidance() {
   if (!p) return;
-  $('pointTool').setAttribute('aria-pressed', String(!maskMode && !boxMode));
+  surface.clearCandidate();
+  $('pointTool').setAttribute('aria-pressed', String(smartMode && !maskMode && !boxMode));
   $('drawTool').setAttribute('aria-pressed', String(boxMode));
-  $('stage').dataset.mode = maskMode ? 'mask' : boxMode ? 'draw' : 'move';
+  $('stage').dataset.mode = maskMode ? 'mask' : boxMode || choosingTime ? 'draw' : 'move';
   $('editor').classList.toggle('masking', maskMode);
   $('editor').classList.toggle('boxing', boxMode);
   $('editor').classList.toggle('inserting', choosingTime);
+  $('placing').hidden = !choosingTime;
+  $('stepFields').hidden = choosingTime;
   $('cancelInsert').hidden = !choosingTime;
   arrangeMarkers();
   text(
@@ -732,6 +819,7 @@ function syncMasks() {
 function syncAll() {
   if (!p) return;
   text('filename', file.name);
+  $('filename').hidden = isDemo;
   $('filename').title = file.name;
   $('demo').hidden = !isDemo;
   text('compactSource', isDemo ? t('compactPurpose') : file.name);
@@ -791,6 +879,14 @@ function createMask(area) {
   }, true);
 }
 function showTarget() {
+  // The first video cut always starts at zero. A user may have scrubbed
+  // past the opening screen to mark their first action, so remember it.
+  const first = p.cues[0];
+  if (first.unframed) {
+    const time = round(Math.min(now(), meta.duration - 0.001));
+    if (time > 0 && time < meta.duration) first.still = time;
+    delete first.unframed;
+  }
   if (p.layout === 'overview') p.layout = 'duo';
   if (compare) {
     compare = false;
@@ -805,20 +901,47 @@ function updateTarget(x, y) {
   draw();
 }
 const stage = $('stage');
+let smartCache;
+function smartTargets() {
+  if (
+    !smartMode ||
+    maskMode ||
+    boxMode ||
+    (choosingTime && !draft) ||
+    !media?.paused ||
+    media.seeking ||
+    media.readyState < 2
+  )
+    return null;
+  const time = now(),
+    masks = JSON.stringify(p.masks);
+  if (smartCache?.source !== p.source || smartCache.time !== time || smartCache.masks !== masks) {
+    smartCache = { source: p.source, time, masks, rects: findControls(media, p) };
+  }
+  return smartCache.rects;
+}
 const surface = bindSurface(stage, {
+  getImage: () => media,
+  smart: smartTargets,
   enabled: () => canEdit() && !markerDrag,
   start(event, point) {
     finishInput();
     pause();
     stage.focus({ preventScroll: true });
     if ((event.shiftKey || choosingTime) && !maskMode) {
-      if (choosingTime && !canAddCue(p, now())) {
-        $('seek').focus({ preventScroll: true });
+      if (!canAddCue(p, now())) {
+        if (choosingTime) $('seek').focus({ preventScroll: true });
+        else warn(p.cues.length >= MAX_CUES ? 'maxSteps' : 'duplicate');
         return null;
       }
-      setInsertion(false);
-      insertStep(point);
-      return null;
+      // A click places the focus; dragging draws the new step in one gesture.
+      return {
+        mode: 'draw',
+        project: p,
+        cue: { ...(draft || p.cues[selected]) },
+        inserting: true,
+        compare,
+      };
     }
     return {
       mode: maskMode ? 'mask' : boxMode ? 'draw' : 'move',
@@ -829,7 +952,10 @@ const surface = bindSurface(stage, {
     };
   },
   update(drag) {
-    if (drag.kind !== 'mask') {
+    if (drag.inserting) {
+      compare = false;
+      syncZoom();
+    } else if (drag.kind !== 'mask') {
       showTarget();
       syncZoom();
       strip.refresh(selected);
@@ -837,17 +963,19 @@ const surface = bindSurface(stage, {
     draw();
   },
   cancel(drag) {
-    p = drag.before;
+    if (!drag.inserting) p = drag.before;
     compare = drag.compare;
     syncAll();
   },
   finish(drag) {
-    if (drag.kind === 'mask') {
-      createMask(drag.area);
+    if (drag.inserting) {
+      boxMode = false;
+      setInsertion(false);
+      insertStep(drag.cue);
       return;
     }
-    if (!drag.moved && drag.kind === 'draw') {
-      toast(t('drawHint'));
+    if (drag.kind === 'mask') {
+      createMask(drag.area);
       return;
     }
     if (drag.kind === 'draw') boxMode = false;
@@ -860,7 +988,7 @@ function setTool(tool) {
   surface.cancel();
   pause();
   finishInput();
-  choosingTime = false;
+  if (tool === 'mask') choosingTime = false;
   maskMode = tool === 'mask';
   boxMode = tool === 'draw';
   syncMasks();
@@ -869,6 +997,7 @@ function setInsertion(active) {
   if (active && !choosingTime) insertionStart = now();
   choosingTime = active;
   syncGuidance();
+  draw();
   if (active) $('seek').focus({ preventScroll: true });
 }
 function cancelInsertion() {
@@ -877,16 +1006,32 @@ function cancelInsertion() {
 }
 function startStep() {
   if (!canEdit() || surface.active) return;
+  if (p.cues[0].unframed) {
+    setTool('move');
+    modify(showTarget, true);
+    stage.focus({ preventScroll: true });
+    stage.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  const pending = draft;
+  const atShot = !choosingTime && Math.abs(p.cues[selected].still - now()) < 0.003;
+  if (choosingTime) setInsertion(false);
   setTool('move');
-  if (canAddCue(p, now()) || p.cues.length >= MAX_CUES) insertStep();
+  if ((!atShot && canAddCue(p, now())) || p.cues.length >= MAX_CUES) insertStep(pending);
   else if (!hasStepRoom(p)) warn('noRoom');
   else setInsertion(true);
 }
 function resizeZoom(value) {
   if (!canEdit() || surface.active) return;
   pause();
-  const c = p.cues[selected];
-  c.z = clamp(round(value, 1), MIN_ZOOM, MAX_ZOOM);
+  if (choosingTime && !draft) return;
+  const c = draft || p.cues[selected];
+  replaceFrame(c, scaleBox(c, value));
+  if (draft) {
+    syncZoom();
+    draw();
+    return;
+  }
   const changed = p.layout === 'overview';
   showTarget();
   if (changed) syncAll();
@@ -898,7 +1043,8 @@ function resizeZoom(value) {
 }
 function nudgeZoom(step) {
   if (!canEdit() || surface.active || maskMode) return;
-  modify(() => resizeZoom(p.cues[selected].z + step));
+  if (draft) resizeZoom(draft.z + step);
+  else modify(() => resizeZoom(p.cues[selected].z + step));
 }
 stage.onkeydown = (e) => {
   if (!canEdit() || maskMode || surface.active || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -914,19 +1060,26 @@ stage.onkeydown = (e) => {
     k = e.shiftKey ? 0.05 : 0.005;
   const dx = e.key === 'ArrowLeft' ? -k : e.key === 'ArrowRight' ? k : 0;
   const dy = e.key === 'ArrowUp' ? -k : e.key === 'ArrowDown' ? k : 0;
-  modify(() => updateTarget(c.x + dx, c.y + dy), p.layout === 'overview');
+  if (choosingTime) {
+    if (draft) setTarget(draft, draft.x + dx, draft.y + dy);
+    draw();
+  } else modify(() => updateTarget(c.x + dx, c.y + dy), p.layout === 'overview');
 };
-function insertStep(point) {
+function insertStep(frame) {
   if (!canEdit()) return;
   pause();
   finishInput();
   const before = clone(),
-    idx = addCue(p, now(), point);
+    idx = addCue(p, now());
   if (idx < 0) {
     warn(p.cues.length >= MAX_CUES ? 'maxSteps' : 'duplicate');
     return;
   }
-  if (point) showTarget();
+  if (frame) {
+    const { x, y, z, w, h } = frame;
+    replaceFrame(p.cues[idx], { x, y, z, ...(w ? { w, h } : {}) });
+    showTarget();
+  }
   commit(before);
   if (p.layout !== before.layout) syncAll();
   else drawList();
@@ -996,6 +1149,13 @@ function api() {
     paintFilm: film.paint,
     now,
     seek,
+    edit: (i, time) => {
+      showPreview(false);
+      setTool('move');
+      seek(time ?? p.cues[i].t);
+      stage.focus({ preventScroll: true });
+      stage.scrollIntoView({ block: 'nearest' });
+    },
     togglePlay,
     openExample,
     pause,
@@ -1038,6 +1198,13 @@ function action(fn) {
 function start() {
   for (const e of bySel('[data-icon]')) e.innerHTML = icon(e.dataset.icon);
   applyStrings();
+  editStepFields();
+  on('styleToggle', () => {
+    const panel = $('styleOptions');
+    panel.hidden = !panel.hidden;
+    $('styleToggle').setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden && mobile.matches) panel.scrollIntoView({ block: 'nearest' });
+  });
   document.addEventListener('keydown', keydown);
   new ResizeObserver(resizeStage).observe($('board'));
   new ResizeObserver(arrangeMarkers).observe($('ruler'));
@@ -1050,13 +1217,22 @@ function start() {
     applyStrings();
     if (p && isDemo) {
       const updated = sampleCopy();
-      if (p.viewLabels === oldLanguage) p.viewLabels = currentLanguage();
-      if (p.title === old[0]) p.title = updated[0];
-      for (const c of p.cues) {
-        const i = old.indexOf(c.text);
-        if (i > 0) c.text = updated[i];
+      // Language changes aren't edits. Keep the sample's undo/redo history
+      // and its clean baseline in the same language, preserving custom text.
+      function localize(project) {
+        if (project.viewLabels === oldLanguage) project.viewLabels = currentLanguage();
+        if (project.title === old[0]) project.title = updated[0];
+        for (const c of project.cues) {
+          const i = old.indexOf(c.text);
+          if (i > 0) c.text = updated[i];
+        }
+        return project;
       }
-      if (!dirty) savedState = JSON.stringify(p);
+      localize(p);
+      edits.undoStack.forEach(localize);
+      edits.redoStack.forEach(localize);
+      savedState = JSON.stringify(localize(JSON.parse(savedState)));
+      dirty = JSON.stringify(p) !== savedState;
     }
     syncAll();
   });
@@ -1080,6 +1256,9 @@ function start() {
   on('showEdit', () => showPreview(false));
   on('showPreview', () => showPreview(true));
   const rail = $('seek');
+  guardFilmstrip($('ruler'), rail, (fraction) => {
+    if (canEdit() && !markerDrag && !surface.active) seek(round(fraction * meta.duration));
+  });
   const hover = $('hoverTime');
   rail.onpointermove = (e) => {
     if (e.pointerType !== 'mouse' || e.buttons || !canEdit()) {
@@ -1132,7 +1311,10 @@ function start() {
     $('newStep').focus();
   });
   on('pointTool', () => {
-    if (canEdit()) setTool('move');
+    if (canEdit()) {
+      smartMode = maskMode || boxMode || !smartMode;
+      setTool('move');
+    }
   });
   on('drawTool', () => {
     if (canEdit()) setTool(boxMode ? 'move' : 'draw');
@@ -1143,17 +1325,35 @@ function start() {
     $('smallTabs').scrollIntoView({ block: 'nearest' });
   });
   on('prevCue', () => {
-    if (canEdit() && selected > 0) jump(selected - 1);
+    if (canEdit() && selected > 0) jump(selected - 1, true);
   });
   on('nextCue', () => {
-    if (canEdit() && selected < p.cues.length - 1) jump(selected + 1);
+    if (canEdit() && selected < p.cues.length - 1) jump(selected + 1, true);
   });
   on('zoomIn', () => nudgeZoom(0.1));
   on('zoomOut', () => nudgeZoom(-0.1));
+  on('scale', () => {
+    if (!canEdit() || surface.active || media.readyState < 2) return;
+    pause();
+    finishInput();
+    const current = draft || p.cues[selected];
+    editPixels(p, current, media, (frame) => {
+      if (draft) {
+        draft = frame;
+        syncZoom();
+        draw();
+      } else
+        modify(() => {
+          replaceFrame(current, frame);
+          showTarget();
+        }, true);
+    });
+  });
   on('undo', () => restore());
   on('redo', () => restore(true));
   on('project', action(projectFiles));
   on('export', action(exportDialog));
+  on('tryGuide', action(previewLesson));
   on('expand', action(expandPreview));
   on('find', action(suggestSteps));
   on('compare', () => {
@@ -1186,7 +1386,7 @@ function start() {
   $('zoom').oninput = (e) => {
     if (!canEdit() || maskMode || surface.active) return;
     pause();
-    startInput('zoom');
+    if (!choosingTime) startInput('zoom');
     resizeZoom(Number(e.target.value));
   };
   $('zoom').onchange = finishInput;
@@ -1219,6 +1419,7 @@ function start() {
       if (canEdit())
         modify(() => {
           p.layout = el.dataset.layout;
+          if (p.layout !== 'overview') delete p.cues[0].unframed;
           compare = false;
         }, true);
     };
@@ -1264,9 +1465,12 @@ function start() {
     }
   });
   mobile.addEventListener('change', () => {
+    placeGuideEntry();
     showPreview(false);
     syncGuidance();
   });
-  openExample(new URLSearchParams(location.search).get('example') === 'selection');
+  placeGuideEntry();
+  const options = new URLSearchParams(location.search);
+  openExample(options.get('example') === 'selection', Number(options.get('step')));
 }
 start();

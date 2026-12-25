@@ -1,12 +1,4 @@
-import {
-  viewAt,
-  visibleRegion,
-  composition,
-  contain,
-  themes,
-  clamp,
-  panelRatio,
-} from './model.mjs';
+import { viewAt, visibleRegion, composition, contain, themes, clamp } from './model.mjs';
 const W = 720,
   H = 1280;
 const font = 'system-ui,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -144,9 +136,7 @@ export function makeRenderer(canvas) {
     if (hasTitle)
       fitText(c, project.title, 360, labels ? 73 : 108, 606, labels ? 100 : 115, 48, theme.fg, 750);
     const pad = 36,
-      slotW = W - 2 * pad,
-      detailH = slotW / panelRatio;
-    const gap = 56;
+      slotW = W - 2 * pad;
     const frame = (src, dst, border = 0) => {
       c.save();
       tile(c, dst.x - 2, dst.y - 2, dst.w + 4, dst.h + 4, 4, theme.fg + '11', theme.fg + '33', 2);
@@ -155,13 +145,14 @@ export function makeRenderer(canvas) {
       c.restore();
     };
     if (layout === 'duo') {
-      const overview = contain(width, height, {
-        x: pad,
-        y: top,
-        w: slotW,
-        h: bottom - top - detailH - gap,
-      });
-      const detail = { x: pad, y: bottom - detailH, w: slotW, h: detailH };
+      const { overview, detail, gap } = stackFrames(
+        width,
+        height,
+        focus,
+        top,
+        bottom,
+        !project.cues.some((cue) => cue.w)
+      );
       const s = overview.w / width;
       const r = {
         x: overview.x + focus.x * s,
@@ -200,9 +191,13 @@ export function makeRenderer(canvas) {
         c.textBaseline = 'middle';
         setFont(c, 32, 700);
         c.fillStyle = theme.secondary;
-        c.fillText(labels === 'zh' ? '原录屏' : 'Full view', pad, overview.y - 32);
+        c.fillText(labels === 'zh' ? '原录屏' : 'Full view', overview.x, overview.y - 32);
         c.fillStyle = theme.edge;
-        c.fillText(labels === 'zh' ? '框内放大' : 'Zoomed in', pad, detail.y - 22);
+        c.fillText(
+          labels === 'zh' ? '框内放大' : 'Zoomed in',
+          Math.min(detail.x, 170),
+          detail.y - 22
+        );
       }
     } else if (layout === 'detail') {
       frame(focus, contain(focus.w, focus.h, { x: pad, y: top, w: slotW, h: bottom - top }));
@@ -243,4 +238,28 @@ export function makeRenderer(canvas) {
     }
     c.restore();
   };
+}
+
+// Fit both images without stretching, cropping a selected edge or drawing
+// padding into the lens. Tall menus borrow space from the overview, short
+// rows bring the two panels closer together. Continuous through a transition.
+export function stackFrames(width, height, focus, top, bottom, legacy = false) {
+  const slot = { x: 36, y: 0, w: 648 };
+  const available = bottom - top - 56;
+  const ideal = (slot.w * focus.h) / focus.w;
+  if (legacy) {
+    return {
+      overview: contain(width, height, { ...slot, y: top, h: available - ideal }),
+      detail: { ...slot, y: bottom - ideal, h: ideal },
+      gap: 56,
+    };
+  }
+  const h = clamp(available - ideal, available * 0.34, available * 0.58);
+  const overview = contain(width, height, { ...slot, h });
+  const detail = contain(focus.w, focus.h, { ...slot, h: available - overview.h });
+  const spare = Math.max(0, available - overview.h - detail.h);
+  const gap = 56 + Math.min(spare * 0.22, 46);
+  overview.y = top + (bottom - top - overview.h - detail.h - gap) / 2;
+  detail.y = overview.y + overview.h + gap;
+  return { overview, detail, gap };
 }

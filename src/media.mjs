@@ -15,6 +15,7 @@ import {
 import { analyzeChange, proposeCues } from './detect.mjs';
 import { makeRenderer, maskLayer } from './render.mjs';
 import { clamp } from './model.mjs';
+import { findControls, controlAt, frameControl } from './controls.mjs';
 
 // Intentionally exclude playlists and URL sources. A project never supplies URLs.
 const openInput = (file) =>
@@ -139,13 +140,22 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
       });
       // Camera lead-in and the moment that prompted a suggestion are different.
       // In particular the opening shot can start well before the first action.
-      const times = evidence.map((item) => item.at + origin);
+      // Inspect the display just before activation. A button can change
+      // size or disappear in the first frame of a confirmation.
+      const times = evidence.flatMap((item, i) => [
+        Math.max(proposals[i].t, item.at - 0.13) + origin,
+        Math.min(end - 0.01, item.at + 0.06) + origin,
+      ]);
+      const project = { source: { width: w, height: h }, layout: 'duo' };
+      let sample = 0;
       for await (const wrap of hi.canvasesAtTimestamps(times)) {
         check(signal);
-        if (!wrap) {
-          review.shots.push(null);
-          continue;
-        }
+        const i = Math.floor(sample / 2),
+          after = sample++ % 2 === 1;
+        if (!after) review.shots.push(null);
+        if (!wrap) continue;
+        const previous = review.shots[i];
+        if (previous?.fit && previous.fit.w <= 0.4) continue;
         const { canvas } = wrap;
         const clean = document.createElement('canvas');
         clean.width = canvas.width;
@@ -156,7 +166,15 @@ export async function analyze(file, start, end, onProgress, signal, review = nul
           source: { width: clean.width, height: clean.height },
           masks: review.masks,
         });
-        review.shots.push({ clean, ...evidence[review.shots.length] });
+        const rects = findControls(clean, project);
+        const hit = controlAt(rects, proposals[i], true);
+        const fit = hit ? frameControl(project, proposals[i], hit) : null;
+        if (previous) {
+          // A previously borderless tab may gain a background on activation.
+          // Prefer the narrower control to the entire row, keeping the before still.
+          if (fit && (!previous.fit || fit.w < previous.fit.w * 0.65)) previous.fit = fit;
+        } else
+          review.shots[i] = { clean, ...evidence[i], at: times[sample - 1] - origin, fit, rects };
       }
     }
     check(signal);

@@ -251,7 +251,7 @@ try {
   await seek(0);
   check('Shift-click adds a focused cue in one undoable action, duplicate time rejected');
   await saveMovie('demo-portrait.mp4', 1080);
-  const readCaptions = () => $('.cueText').evaluateAll((fields) => fields.map((el) => el.value));
+  const readCaptions = () => $('.stepName').allTextContents();
   const originalCaptions = await readCaptions();
   await click('#find');
   await $('#applySuggestions').waitFor();
@@ -283,10 +283,11 @@ try {
   await seek(2.15);
   await click('#newStep');
   assert.equal(await $('.row').count(), 4);
-  await $('.selected .cueText').fill('Give it a name <clip>');
+  await $('#caption').fill('Give it a name <clip>');
   await page.keyboard.press('Tab');
-  await $('.selected .stamp').fill('00:02.10');
+  await $('#startTime').fill('00:02.10');
   await page.keyboard.press('Enter');
+  await click('#styleToggle');
   await $('#title').fill('Frame A 现场');
   await page.keyboard.press('Tab');
   await $('#zoom').focus();
@@ -352,6 +353,7 @@ try {
   assert.equal(await firstThumb.evaluate((el) => el.toDataURL()), initial);
   // Set a known crop in the review UI. The yellow border and projected location
   // of the mask must not depend on how automatic detection evolves.
+  if (await $('#fitTargets').isChecked()) await $('#fitTargets').uncheck();
   await aimAt('#reviewFrame', 0.1, 460 / 900);
   assert(!(await $('#resetAim').isDisabled()));
   await click('.results li:nth-child(2) button');
@@ -370,7 +372,10 @@ try {
   assert(
     Math.abs(applied.cues[0].x - 0.1) < 0.005 && Math.abs(applied.cues[0].y - 460 / 900) < 0.005
   );
-  assert.deepEqual(Object.keys(applied.cues[0]).sort(), ['t', 'text', 'x', 'y', 'z']);
+  assert.deepEqual(Object.keys(applied.cues[0]).sort(), ['still', 't', 'text', 'x', 'y', 'z']);
+  for (const [i, c] of applied.cues.entries()) {
+    assert(c.still >= c.t && c.still < (applied.cues[i + 1]?.t ?? applied.source.duration));
+  }
   check('three suggested stops and restoration after applying them');
   const baseline = await saveMovie('unmasked.mp4', 720, 'mp4', 0.1, 1.5);
   await click('#mask');
@@ -382,6 +387,7 @@ try {
   await click('#find');
   await $('#reviewFrame').waitFor();
   // The source point is covered in both the overview and a re-aimed crop.
+  if (await $('#fitTargets').isChecked()) await $('#fitTargets').uncheck();
   await aimAt('#reviewFrame', 0.11, 0.47);
   assert.deepEqual(await pixel('#reviewFrame', 0.11, 0.47), [9, 20, 27, 255]);
   assert.deepEqual(await pixel('.results li:first-child canvas', 0.39, 0.5), [9, 20, 27, 255]);
@@ -490,6 +496,7 @@ try {
     assert(sampleCaptions[i].includes(word));
   const still = () => $('#output').evaluate((el) => el.toDataURL());
   const original = await still();
+  await click('#styleToggle');
   await $('#viewLabels').selectOption('');
   assert((await still()) !== original);
   await click('#undo');

@@ -1,7 +1,7 @@
 {
   "name": "steploupe",
-  "version": "1.4.0",
-  "description": "Turn a desktop recording into a phone-friendly tutorial with a linked overview and magnified detail. Offline, in your browser.",
+  "version": "1.5.0",
+  "description": "Turn a screen recording into a clickable guide and a vertical video. Select buttons or draw exact close-ups, offline in your browser.",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -16,9 +16,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs && node tests/interaction.mjs && node tests/selection.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/interaction.mjs && node tests/lesson.mjs && node tests/selection.mjs",
     "demo:record": "node scripts/capture.mjs",
     "test:media": "node tests/fixtures.mjs",
+    "guides": "node scripts/guides.mjs",
     "showcase": "node scripts/showcase.mjs",
     "check": "npm run build && npm test && npm run test:browser && npm run test:media"
   },

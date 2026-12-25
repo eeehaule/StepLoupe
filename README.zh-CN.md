@@ -1,27 +1,28 @@
 # StepLoupe
 
-**把电脑录屏做成竖屏教程。** 上半屏保留完整窗口，观众能看到按钮在哪。下半屏同步放大框里的内容，按钮上的字也看得清。
+**把录屏做成能跟着点的教程。** 你框出按钮，写下这一步要做什么。读者点中截图里的按钮，就能看到下一步。同一组步骤也能导出竖屏视频。
 
-[**在线试用**](https://eeehaule.github.io/StepLoupe/?lang=zh) · [看 9 秒对比](https://eeehaule.github.io/StepLoupe/selection/?lang=zh) · [下载离线版 HTML](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
+[**点三下，做一张日落海报**](https://eeehaule.github.io/StepLoupe/guide/zh.html) · [改第 2 步的选框](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2) · [下载离线编辑器](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
 
-[![左侧是原录屏，右侧是 StepLoupe 实际导出的竖屏教程，依次演示换配色、加印章和保存海报](assets/preview-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh)
+[![左侧是可以点击的三步教程，右侧是用相同步骤导出的竖屏视频](assets/preview-zh.gif)](https://eeehaule.github.io/StepLoupe/guide/zh.html)
 
-左边是 [9.5 秒电脑录屏](assets/fieldprint-zh.mp4)，右边是用 StepLoupe 导出的同一段视频。看第 4 秒，黄框移到「印章」，下方就放大了这个开关。三个位置都经过手动调整。
+两份成品都来自[这段 9.5 秒的录屏](assets/fieldprint-zh.mp4)。点上图打开互动版。想离线体验，可以直接[下载这份教程](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-zh.html)，用浏览器打开。整个网页只有一个文件，断网也能从头点到尾。
 
-## 先试一次
+## 试着改一步
 
-1. [打开编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，点「播放示例」。留意「日落」「印章」和「保存海报」三个位置。想剪自己的视频，点「用我的录屏」。
-2. 点「印章」缩略图跳到第 2 步。拖黄框换位置，拉四角调大小，也可以点「框选」重新画一个框。手机上用双指缩放，在录屏下方看效果。
-3. 停在步骤起点时，点「添加步骤」，在时间轴上选一帧，再点录屏里要放大的位置。按 Esc 可取消。拖动编号能改这一步的开始时间。
-4. 点「导出」，拖动缩略图两端选取片段，再点「生成视频」。检查成片后点「下载视频」。建议用新版桌面 Chrome 或 Edge 导出。
+1. [打开第 2 步「印章」](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)。拉黄框的上边和下边，把右侧整列设置框进去。再点「自由框选」，从框内起笔只圈住开关。开关太小不好拖，就点「精调」放大后拉边，也能直接输入像素值。
+2. 点「预览互动教程」，再点「日落」进入第 2 步。点铅笔改说明，字幕会一起改。截图里开关已经打开了？点「换截图」挑一张操作前的画面，视频里的切换时间保持不变。
+3. 点「下载互动网页」，发给需要跟着做的人。想发视频，回到编辑器点「导出」，选取片段并生成视频。上半屏交代位置，下半屏放大细节。
 
-[![选中第 2 步，拉动黄框的角，再框选印章开关。右边的竖屏预览跟着变化。](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh)
+[![把黄框拉高到整列，再重画成横条，打开互动教程点击查看](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)
 
 [电脑操作 · 15 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures.mp4) · [手机触控模拟 · 15 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4)
 
-点「隐藏放大」可以临时看看只保留整幅画面时的效果，不会改变导出结果。想让成片带上「原录屏」「框内放大」这两行字，在「上下对照」里设置「画面标注」。自己的录屏默认不加这两行字。
+## 换成自己的录屏
 
-已有录屏就能用。无需登录、重录或提供鼠标轨迹。视频在浏览器里处理，不上传文件，也不加水印。
+点「用我的录屏」，停在第一处操作，点一下按钮或直接拖出一个框。第一步的截图会用你选的那一帧，视频从头开始。点「添加第 2 步」，在时间轴上选画面，再点下一个按钮。步骤多时可以先用「自动找步骤」，逐个确认推荐的时间和选框。
+
+已有录屏就能用，无需鼠标轨迹。视频留在浏览器里，无需注册，不加水印。
 
 ### 用一段没录到鼠标的录屏试试
 
@@ -31,7 +32,7 @@
 
 对这段录屏，我们检查了每次操作前的最后一帧，看看按钮或复选框的中心有没有出现在放大画面里。v1.0.0 对准了 **1 步**，v1.1.0 对准了 **3 步**。两个版本都直接采用自动建议。可查看[原录屏](demo/selection.mp4)、[旧版项目](demo/selection-v1.0.0.json)、[新版项目](demo/selection-v1.1.0.json)和[判定测试](tests/selection.test.mjs)。
 
-### 改一改这条操作教程
+### 打开旧版的九步项目
 
 [看 20 秒演示](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-zh.mp4) · [下载可编辑的示例包](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)
 
@@ -45,8 +46,9 @@
 
 | 你想做什么 | 操作方法 |
 | --- | --- |
+| 导出互动教程 | 可以换截图、添加完成画面。读者可点黄框或放大图前进，打开目录跳步，也能打印全部步骤。 |
 | 自动选择放大的位置 | 点「自动找步骤」。工具根据画面变化和停顿给出建议。点小图逐步检查，取消勾选不需要的步骤。 |
-| 调整切换时间 | 拖动进度条上的标记或输入开始时间。取消勾选「平滑切换位置」后，放大画面直接跳到下一处。 |
+| 调整切换时间 | 点缩略图回到截图，点时间轴编号回到步骤起点。拖动编号或输入开始时间。取消勾选「平滑切换位置」后，放大画面直接跳到下一处。 |
 | 遮住固定区域 | 点「遮挡隐私」，框出要遮住的区域。上下两幅画面都会遮住同一处。 |
 | 导出竖屏视频 | 可选 720 × 1280 或 1080 × 1920，帧率为 30 fps。浏览器支持时可导出 MP4（H.264）或 WebM（VP9）。 |
 | 继续剪辑 | 在「项目文件」里保存当前画面 PNG、字幕 SRT 或剪辑项目 JSON。请单独保存原录屏。 |
@@ -54,8 +56,8 @@
 ## 发布前检查
 
 - **兼容性**　建议先试 H.264 编码的 MP4 或 VP9 编码的 WebM。浏览器能播放某个文件，也可能缺少相应的编码器。导出时可以保留主音轨或关闭原声，预览静音仅影响播放。
-- **定位误差**　自动建议来自本地画面分析。滚动页面、动画、没有光标的录屏或长时间静止的弹窗，都可能让判断出错。每个位置都能改。首个步骤固定从零开始。
-- **隐私**　遮挡矩形在整段视频中的位置固定，无法跟踪滚动的文字，也不会处理音频。原视频不会改动。字幕和编辑文件可能含有敏感信息，发布前请检查成片。
+- **定位误差**　自动建议来自本地画面分析。滚动页面、动画、没有光标的录屏或长时间静止的弹窗，都可能让判断出错。点选时找不到控件边缘，黄框会移到点击的位置。每个位置都能改。首个步骤固定从零开始。
+- **隐私**　互动网页包含完整截图和放大图，不含原视频和声音。分享前请逐步检查黄框外的内容。遮挡矩形在整段视频中的位置固定，无法跟踪滚动的文字，也不会处理音频。原视频不会改动。字幕和编辑文件可能含有敏感信息，发布前请检查成片。
 - **保存**　浏览器暂存导出结果，内存有限时建议分段导出。刷新或关闭页面前先保存编辑。下次先打开原录屏，再载入对应的 JSON 文件。
 
 ## 键盘操作

@@ -156,7 +156,7 @@ try {
   );
   await setTime(3.29);
   samePosition(await area(page), firstBox);
-  assert.equal(await $('.gripLabel span').first().textContent(), '4.8×');
+  assert.equal(await $('.gripLabel span').first().textContent(), '333 × 174');
   await click('#newStep');
   assert(await $('#placeStep').isHidden());
   await setTime(0.12);
@@ -168,13 +168,13 @@ try {
   assert(numbers.every((x) => x > insert.x + insert.width));
   await click('#placeStep');
   assert.equal(await $('.row').count(), 4);
-  assert.equal(await $('.selected .stamp').inputValue(), '00:00.12');
+  assert.equal(await $('#startTime').inputValue(), '00:00.12');
   await click('#undo');
   await setTime(0);
   await click('#newStep');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  assert.equal(await $('.selected .stamp').inputValue(), '00:00.10');
+  assert.equal(await $('#startTime').inputValue(), '00:00.10');
   await click('#undo');
   pass('paused handles stay aligned near a transition, adjacent placement with a plus or Enter');
   await click('.row:nth-child(2) .number');
@@ -297,16 +297,16 @@ try {
   assert(await $('#newStep').isEnabled());
   await click('#newStep');
   assert.equal(await $('.row').count(), 4);
-  assert.equal(await $('.selected .stamp').inputValue(), '00:04.24');
-  await $('.selected .cueText').fill('标出下一处操作');
+  assert.equal(await $('#startTime').inputValue(), '00:04.24');
+  await $('#caption').fill('标出下一处操作');
   await page.keyboard.press('Tab');
   await click('#nextCue');
   const end = await area(page, '.selected');
   const strip = await area(page, '#cues');
   assert(end.x + end.width <= strip.x + strip.width + 1);
   await click('#prevCue');
-  assert.equal(await $('.selected .cueText').inputValue(), '标出下一处操作');
-  await click('.selected .remove');
+  assert.equal(await $('#caption').inputValue(), '标出下一处操作');
+  await click('#deleteStep');
   assert.equal(await $('.row').count(), 3);
   await click('#undo');
   assert.equal(await $('.row').count(), 4);
@@ -314,27 +314,27 @@ try {
     'duplicate marker guides the next placement, cancel, confirm, follow active tile and undo delete'
   );
   const marker = await point(page, '.mark[aria-current=true]', 0.5, 0.5);
-  const stamp = await $('.selected .stamp').inputValue();
+  const stamp = await $('#startTime').inputValue();
   await page.mouse.move(marker.x, marker.y);
   await page.mouse.down();
   await page.mouse.move(marker.x + 38, marker.y, { steps: 7 });
-  assert.notEqual(await $('.selected .stamp').inputValue(), stamp);
+  assert.notEqual(await $('#startTime').inputValue(), stamp);
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  assert.equal(await $('.selected .stamp').inputValue(), stamp);
+  assert.equal(await $('#startTime').inputValue(), stamp);
   await drag(page, marker, { x: marker.x + 31, y: marker.y });
-  assert.notEqual(await $('.selected .stamp').inputValue(), stamp);
+  assert.notEqual(await $('#startTime').inputValue(), stamp);
   await click('#undo');
-  assert.equal(await $('.row:nth-child(3) .stamp').inputValue(), stamp);
+  assert.equal(await $('.row:nth-child(3) .stepTime').innerText(), stamp);
   assert.equal(await $('#time').textContent(), stamp);
   await drag(page, marker, { x: marker.x - 22, y: marker.y });
-  const movedStamp = await $('.row:nth-child(3) .stamp').inputValue();
+  const movedStamp = await $('.row:nth-child(3) .stepTime').innerText();
   assert.notEqual(movedStamp, stamp);
   await click('#undo');
-  assert.equal(await $('.selected .stamp').inputValue(), stamp);
+  assert.equal(await $('#startTime').inputValue(), stamp);
   assert.equal(await $('#time').textContent(), stamp);
   await click('#redo');
-  assert.equal(await $('.selected .stamp').inputValue(), movedStamp);
+  assert.equal(await $('#startTime').inputValue(), movedStamp);
   assert.equal(await $('#time').textContent(), movedStamp);
   await click('#undo');
   pass('undo and redo follow a cut moved earlier or later on the timeline');
@@ -368,7 +368,7 @@ try {
       )
     );
   }
-  assert.equal(await $('.selected .cueText').inputValue(), 'Step 90');
+  assert.equal(await $('#caption').inputValue(), 'Step 90');
   await $('.selected .cueImage[data-ready]').waitFor();
   pass('retime, cancel and undo, 90 closely spaced steps without overlapping number targets');
   await page.close();
@@ -389,6 +389,24 @@ try {
   };
   const frame = await area(phone, '#previewCrop');
   assert(frame.y + frame.height < 844);
+  await tap('.row:nth-child(2) .number');
+  await tap('#newStep');
+  const filmstrip = await area(phone, '#ruler');
+  // On touch browsers this can be targeted at the nearby step 2 button.
+  await phone.touchscreen.tap(filmstrip.x + filmstrip.width * 0.465, filmstrip.y + 28.5);
+  assert(await phone.locator('#placeStep').isVisible());
+  assert.match(await phone.locator('#nextHint').innerText(), /3.*04\.4/);
+  assert.match(await phone.locator('#monitorStep').innerText(), /3/);
+  await phone.touchscreen.tap(filmstrip.x + filmstrip.width * 0.66, filmstrip.y + 29);
+  assert(await phone.locator('#cancelInsert').isVisible());
+  assert(await phone.locator('#newStep').isDisabled());
+  assert.match(await phone.locator('#nextHint').innerText(), /0\.1/);
+  await tap('#cancelInsert');
+  assert.match(await phone.locator('#monitorStep').innerText(), /2/);
+  await tap('.row:first-child .number');
+  pass(
+    'taps on the filmstrip do not activate adjacent step buttons, overlapping cuts are explained'
+  );
   const old = await pixels(phone, '#previewCrop');
   await tap('#drawTool');
   await track(await point(phone, '#stage', 0.76, 0.4), await point(phone, '#stage', 0.97, 0.57));
@@ -431,7 +449,8 @@ try {
   assert(await phone.locator('#resetAim').isEnabled());
   const proposedZoom = await phone.locator('#reviewScale').textContent();
   await tap('#applySuggestions');
-  assert.equal(await phone.locator('#scale').innerText(), proposedZoom);
+  assert.equal((await phone.locator('#boxScale').innerText()).replaceAll(' ', ''), proposedZoom);
+  assert((await phone.locator('#scale').getAttribute('aria-label')).includes(proposedZoom));
   await tap('#undo');
   samePosition(await area(phone), framed);
   pass('phone review uses the same box gesture and applies or undoes as one edit');
@@ -454,11 +473,14 @@ try {
   await phone.setViewportSize({ width: 320, height: 655 });
   await tap('#locale');
   await phone.waitForFunction(() => document.documentElement.lang === 'en');
-  const compact = phone.locator('.row:nth-child(2) .cueText');
+  await tap('.row:nth-child(2) .stepName');
+  assert.equal(await phone.locator('.selected .ordinal').innerText(), '02');
+  assert.notEqual(await phone.evaluate(() => document.activeElement.tagName), 'INPUT');
+  const compact = phone.locator('#caption');
   const initial = await compact.inputValue();
-  const captionArea = await area(phone, '.row:nth-child(2) .cueText');
-  const itemArea = await area(phone, '.row:nth-child(2)');
-  assert(captionArea.width > itemArea.width - 20);
+  const captionArea = await area(phone, '#caption');
+  const itemArea = await area(phone, '#stepFields');
+  assert(captionArea.width > itemArea.width - 62);
   assert(await compact.evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
   await compact.tap();
   await compact.fill('Cancel this change');
@@ -488,6 +510,7 @@ try {
   assert.equal(await local.locator('.row').count(), 1);
   assert(await local.evaluate(() => document.documentElement.scrollWidth === innerWidth));
   await local.locator('#showPreview').tap();
+  await local.locator('#styleToggle').tap();
   await local.locator('#captions').uncheck();
   await local.locator('#showEdit').tap();
   await local.locator('#captionsOffTag').tap();

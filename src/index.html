@@ -10,15 +10,15 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
-    <title>StepLoupe — Turn screen recordings into vertical tutorials</title>
+    <title>StepLoupe — Make interactive guides and vertical videos from screen recordings</title>
     <meta
       name="description"
-      content="Keep the whole screen and magnify the action. Reframe a local screen recording for phones. No signup, no server uploads, no watermark."
+      content="Select a button or draw a box on your screen recording. Export a clickable HTML guide and a vertical tutorial video, offline in your browser."
     />
     <meta property="og:title" content="StepLoupe · Show where to click" />
     <meta
       property="og:description"
-      content="A desktop overview and a linked close-up in one vertical tutorial. Edit offline in your browser."
+      content="One recording, a clickable guide and a vertical video. Select a control or draw a precise close-up. Works offline."
     />
     <meta property="og:image" content="https://eeehaule.github.io/StepLoupe/social.png" />
     <meta property="og:type" content="website" />
@@ -28,6 +28,9 @@
     />
     <style>
       /*STYLE*/
+    </style>
+    <style id="lessonStyles">
+      /*LESSON*/
     </style>
   </head>
   <body>
@@ -84,10 +87,10 @@
     <main class="wrapper" id="editor">
       <div id="smallTabs" class="switch" role="group" data-aria="workspace">
         <button id="showEdit" aria-pressed="true">
-          <i data-icon="video"></i><span data-i="edit"></span>
+          <i data-icon="video"></i><span data-i="editTab"></span>
         </button>
         <button id="showPreview" aria-pressed="false">
-          <i data-icon="phone"></i><span data-i="preview"></span>
+          <i data-icon="phone"></i><span data-i="previewTab"></span>
         </button>
       </div>
       <div class="workspace">
@@ -97,7 +100,7 @@
               <i data-icon="video"></i>
               <h2 data-i="source"></h2>
               <span class="demo" id="demo" data-i="example"></span>
-              <span id="filename">Fieldprint.mp4</span>
+              <span id="filename" dir="auto">Fieldprint.mp4</span>
             </div>
             <div class="tools">
               <div class="modeSwitch" role="group" data-aria="framing">
@@ -111,9 +114,6 @@
               <button id="mask" class="subtle" data-hint="maskTip" aria-pressed="false">
                 <i data-icon="mask"></i><span data-i="mask"></span><span id="maskCount"></span>
               </button>
-              <button id="find" class="subtle accent" data-hint="suggestTip">
-                <i data-icon="focus"></i><span data-i="suggest"></span>
-              </button>
             </div>
           </div>
           <div id="board">
@@ -121,6 +121,10 @@
               <div id="holder"></div>
               <canvas id="overlay" aria-hidden="true"></canvas>
               <div id="focusBox" class="frameBox" aria-hidden="true" hidden>
+                <span class="grip side n" data-corner="n"></span>
+                <span class="grip side e" data-corner="e"></span>
+                <span class="grip side s" data-corner="s"></span>
+                <span class="grip side w" data-corner="w"></span>
                 <span class="grip nw" data-corner="nw"></span>
                 <span class="grip ne" data-corner="ne"></span>
                 <span class="grip sw" data-corner="sw"></span>
@@ -182,7 +186,9 @@
               <button id="zoomIn" class="icon subtle" data-hint="zoomIn">
                 <i data-icon="add"></i>
               </button>
-              <output id="scale" for="zoom">4×</output>
+              <button id="scale" class="subtle" aria-haspopup="dialog" data-hint="precise">
+                <i data-icon="focus"></i><b data-i="fine"></b><span id="dimensions"></span>
+              </button>
             </div>
             <div id="instruction"><i data-icon="pointer"></i><span id="pickHelp"></span></div>
             <div class="tools">
@@ -225,6 +231,46 @@
               <button id="placeStep" data-hint="confirmStep" hidden><i data-icon="add"></i></button>
             </div>
             <button id="mute" class="subtle icon" data-hint="mute"><i data-icon="mute"></i></button>
+            <button id="newStep" class="btn tiny" data-hint="addTip" aria-describedby="nextHint">
+              <i data-icon="add"></i><span data-i="add"></span>
+            </button>
+          </div>
+          <div class="currentEdit">
+            <div id="placing" hidden>
+              <i data-icon="focus"></i><strong id="nextHint" role="status"></strong>
+              <button id="cancelInsert" class="subtle" data-hint="cancel">
+                <i data-icon="close"></i><span data-i="cancel"></span>
+              </button>
+            </div>
+            <div id="stepFields">
+              <span class="stepIndex" id="editIndex"></span>
+              <label class="subtitleField"
+                ><span data-i="stepCaption"></span>
+                <input
+                  id="caption"
+                  class="cueText"
+                  type="text"
+                  maxlength="96"
+                  data-ph="cuePh"
+                  autocomplete="off"
+                  enterkeyhint="done"
+                />
+              </label>
+              <button id="captionsOffTag" class="subtle" data-i="unmuteCaptions" hidden></button>
+              <label class="timeField"
+                ><span data-i="startLabel"></span>
+                <input
+                  id="startTime"
+                  class="stamp"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+              </label>
+              <button id="deleteStep" class="remove subtle icon" data-hint="del">
+                <i data-icon="trash"></i>
+              </button>
+            </div>
           </div>
         </section>
         <section class="steps card" data-aria="stepTitle">
@@ -238,16 +284,16 @@
                 <i data-icon="next"></i>
               </button>
             </div>
-            <button id="captionsOffTag" class="subtle" data-i="unmuteCaptions" hidden></button>
-            <span class="hint" id="nextHint" role="status"></span>
-            <button id="cancelInsert" class="subtle icon" data-hint="cancel" hidden>
-              <i data-icon="close"></i>
-            </button>
-            <button id="newStep" class="btn tiny" data-hint="addTip" aria-describedby="nextHint">
-              <i data-icon="add"></i><span data-i="add"></span>
-            </button>
           </div>
+          <button id="find" class="subtle accent" data-hint="suggestTip">
+            <i data-icon="focus"></i><span data-i="suggest"></span>
+          </button>
           <ol id="cues" data-aria="stepTitle"></ol>
+          <button id="tryGuide" aria-haspopup="dialog">
+            <i data-icon="tap"></i>
+            <span><b data-i="tryGuide"></b><small data-i="tryHint"></small></span>
+            <i data-icon="next"></i>
+          </button>
         </section>
       </div>
       <section class="output card" data-aria="preview">
@@ -296,20 +342,15 @@
               <i data-icon="overview"></i><span data-i="overview"></span>
             </button>
           </div>
-          <label class="field" for="title"
-            ><span data-i="title"></span
-            ><input id="title" type="text" autocomplete="off" maxlength="60" data-ph="titlePh"
-          /></label>
-          <label class="field" id="viewLabelsField" for="viewLabels">
-            <span data-i="labelsTitle"></span>
-            <select id="viewLabels">
-              <option value="" data-i="noLabels"></option>
-              <option value="zh" lang="zh-CN" data-i="zhLabels"></option>
-              <option value="en" lang="en" data-i="enLabels"></option>
-            </select>
-          </label>
-          <div class="field">
-            <span data-i="theme"></span>
+          <div class="field lookBar">
+            <button
+              class="subtle"
+              id="styleToggle"
+              aria-expanded="false"
+              aria-controls="styleOptions"
+            >
+              <i data-icon="sliders"></i><span data-i="style"></span><i data-icon="next"></i>
+            </button>
             <div class="colors" role="group" data-aria="theme">
               <button data-color="night" data-hint="night"></button
               ><button data-color="paper" data-hint="paper"></button>
@@ -317,9 +358,23 @@
               ><button data-color="rose" data-hint="rose"></button>
             </div>
           </div>
-          <div class="checks">
-            <label><input type="checkbox" id="smooth" /><span data-i="smooth"></span></label
-            ><label><input type="checkbox" id="captions" /><span data-i="captions"></span></label>
+          <div id="styleOptions" hidden>
+            <label class="field" for="title"
+              ><span data-i="title"></span
+              ><input id="title" type="text" autocomplete="off" maxlength="60" data-ph="titlePh"
+            /></label>
+            <label class="field" id="viewLabelsField" for="viewLabels">
+              <span data-i="labelsTitle"></span>
+              <select id="viewLabels">
+                <option value="" data-i="noLabels"></option>
+                <option value="zh" lang="zh-CN" data-i="zhLabels"></option>
+                <option value="en" lang="en" data-i="enLabels"></option>
+              </select>
+            </label>
+            <div class="checks">
+              <label><input type="checkbox" id="smooth" /><span data-i="smooth"></span></label
+              ><label><input type="checkbox" id="captions" /><span data-i="captions"></span></label>
+            </div>
           </div>
         </div>
       </section>

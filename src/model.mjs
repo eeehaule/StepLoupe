@@ -4,6 +4,10 @@ export const round = (n, places = 3) => Number(n.toFixed(places));
 export const MAX_CUES = 120;
 export const MAX_MASKS = 24;
 export const MIN_GAP = 0.1;
+// Free boxes are stored as fractions of the source, independent of the
+// output template. Old point + zoom cues keep their original framing.
+export const MIN_SIDE = 1 / 256;
+export const boxScale = (w, h) => round(1 / Math.max(w, h), 1);
 export const themes = {
   night: {
     bg: '#0d1d25',
@@ -63,24 +67,25 @@ export const cue = (t = 0, x = 0.5, y = 0.5, z = 3.2, text = '') => ({
 export function makeProject(meta, sampleCopy, sampleLanguage) {
   const { width, height, duration } = meta;
   return {
-    version: 1,
+    version: 2,
     source: { width, height, duration: round(duration, 5) },
     start: 0,
     end: round(duration, 5),
     title: sampleCopy?.[0] || '',
+    ...(sampleCopy && duration > 8.5 ? { outcome: 8.5 } : {}),
     ...(sampleCopy && sampleLanguage ? { viewLabels: sampleLanguage } : {}),
-    layout: 'duo',
+    layout: sampleCopy ? 'duo' : 'overview',
     theme: 'night',
     smooth: true,
     captions: true,
     masks: [],
     cues: sampleCopy
       ? [
-          cue(0, 0.104, 0.477, 4.8, sampleCopy[1]),
-          cue(3.32, 0.884, 0.478, 4.5, sampleCopy[2]),
-          cue(6.25, 0.9125, 0.06, 6.7, sampleCopy[3]),
+          { ...cue(0, 0.106, 0.477, 4.8, sampleCopy[1]), w: 0.208, h: 0.193 },
+          { ...cue(3.32, 0.884, 0.486, 4.5, sampleCopy[2]), w: 0.222, h: 0.128 },
+          { ...cue(6.25, 0.9125, 0.054, 6.7, sampleCopy[3]), w: 0.149, h: 0.086 },
         ]
-      : [cue()],
+      : [{ ...cue(), unframed: true }],
   };
 }
 export const activeIndex = (cues, time) =>
@@ -97,6 +102,17 @@ export function viewAt(project, time, interpolate = true) {
   const transition = Math.min(0.42, (next.t - c.t) * 0.37);
   const linear = clamp(1 - (next.t - time) / transition, 0, 1);
   const k = linear * linear * (3 - 2 * linear);
+  if (!k) return { ...c, index };
+  // Interpolate the four visible edges. A saved aim can be closer to the
+  // source boundary than the center of the actual legacy crop.
+  if (c.w || next.w) {
+    const a = normalizedBox(project, c);
+    const b = normalizedBox(project, next);
+    const mix = (name) => a[name] + (b[name] - a[name]) * k;
+    const w = mix('w'),
+      h = mix('h');
+    return { ...c, index, x: mix('x'), y: mix('y'), w, h, z: boxScale(w, h) };
+  }
   return {
     ...c,
     index,
@@ -107,8 +123,8 @@ export function viewAt(project, time, interpolate = true) {
 }
 // Match the crop to the actual output panel, never stretch the UI or sample beyond edges.
 export function focusRect(view, width, height, panelAspect = 1.85) {
-  const w = Math.min(width / view.z, height * panelAspect);
-  const h = w / panelAspect;
+  const w = view.w ? width * view.w : Math.min(width / view.z, height * panelAspect);
+  const h = view.h ? height * view.h : w / panelAspect;
   return {
     x: clamp(view.x * width - w / 2, 0, Math.max(0, width - w)),
     y: clamp(view.y * height - h / 2, 0, Math.max(0, height - h)),
@@ -127,10 +143,20 @@ export function composition(project) {
 export function visibleRegion(project, view, layout = project.layout) {
   const { width, height } = project.source;
   const region = focusRect(view, width, height, panelRatio);
-  if (layout !== 'detail') return region;
+  if (view.w || layout !== 'detail') return region;
   const { top, bottom } = composition(project);
   const h = Math.min(height, (region.w * (bottom - top)) / 648);
   return { ...region, y: clamp(view.y * height - h / 2, 0, height - h), h };
+}
+export function normalizedBox(project, view) {
+  const { width, height } = project.source;
+  const r = visibleRegion(project, view);
+  return {
+    x: (r.x + r.w / 2) / width,
+    y: (r.y + r.h / 2) / height,
+    w: r.w / width,
+    h: r.h / height,
+  };
 }
 export function contain(sourceW, sourceH, slot) {
   const scale = Math.min(slot.w / sourceW, slot.h / sourceH),
@@ -139,8 +165,10 @@ export function contain(sourceW, sourceH, slot) {
   return { x: slot.x + (slot.w - w) / 2, y: slot.y + (slot.h - h) / 2, w, h };
 }
 export function setTarget(c, ux, uy) {
-  c.x = round(clamp(ux, 0, 1), 6);
-  c.y = round(clamp(uy, 0, 1), 6);
+  const rx = (c.w || 0) / 2,
+    ry = (c.h || 0) / 2;
+  c.x = round(clamp(ux, rx, 1 - rx), 8);
+  c.y = round(clamp(uy, ry, 1 - ry), 8);
 }
 export function canAddCue(p, time) {
   const t = round(time);
@@ -166,23 +194,52 @@ export function addCue(p, t, point) {
   const j = activeIndex(p.cues, t);
   const prev = p.cues[j];
   const c = cue(t, prev.x, prev.y, prev.z);
+  if (prev.w) Object.assign(c, { w: prev.w, h: prev.h });
   if (point) setTarget(c, point.x, point.y);
+  delete prev.unframed;
   p.cues.splice(j + 1, 0, c);
+  if (prev.still >= t) delete prev.still;
   return j + 1;
 }
 export function deleteCue(p, j) {
   if (p.cues.length === 1 || j < 0 || j >= p.cues.length) return false;
   p.cues.splice(j, 1);
+  // The video must start at zero. Keep the first surviving action's
+  // screenshot when deleting the step in front of it.
+  if (j === 0) p.cues[0].still ??= p.cues[0].t;
   p.cues[0].t = 0;
   return true;
 }
-export function adjustTime(p, i, t) {
+export function adjustTime(p, i, t, original = p) {
   if (i < 1 || !Number.isFinite(t) || i >= p.cues.length) return false;
   const lo = p.cues[i - 1].t + MIN_GAP,
     hi = p.cues[i + 1] ? p.cues[i + 1].t - MIN_GAP : p.source.duration - 0.04;
   if (t < lo - 0.0001 || t > hi + 0.0001) return false;
   p.cues[i].t = round(t);
+  // A moved cut must not borrow a pinned screenshot from its neighbor.
+  // Derive every drag update from the original pins. Crossing a pin and
+  // dragging back before release must leave it intact.
+  for (const j of [i - 1, i]) {
+    const pin = original.cues[j].still;
+    if (pin >= p.cues[j].t && pin < (p.cues[j + 1]?.t ?? p.source.duration)) p.cues[j].still = pin;
+    else delete p.cues[j].still;
+  }
   return true;
+}
+export function lessonSteps(p) {
+  return p.cues.flatMap((c, index) => {
+    const from = Math.max(p.start, c.t);
+    const to = Math.min(p.end, p.cues[index + 1]?.t ?? p.end);
+    if (to <= from) return [];
+    const time = c.still >= from && c.still < to ? c.still : from;
+    return [{ index, from, to, time }];
+  });
+}
+// A result frame is opt-in for personal recordings. A trimmed guide never
+// includes an extra image from outside its final step.
+export function lessonOutcome(p) {
+  const { from, to } = lessonSteps(p).at(-1);
+  return { from, to, result: true, time: p.outcome >= from && p.outcome < to ? p.outcome : null };
 }
 export function maskFrom(a, b) {
   const x = clamp(Math.min(a.x, b.x), 0, 1),
@@ -207,7 +264,7 @@ export function parseProject(json, meta) {
   } catch {
     throw Error('invalidProject');
   }
-  expect(p && p.version === 1 && p.source && within(p.source.duration, 0.01, 1e7));
+  expect(p && [1, 2].includes(p.version) && p.source && within(p.source.duration, 0.01, 1e7));
   if (
     p.source.width !== meta.width ||
     p.source.height !== meta.height ||
@@ -215,6 +272,8 @@ export function parseProject(json, meta) {
   )
     throw Error('wrongSource');
   expect(textOK(p.title, 60) && Object.hasOwn(themes, p.theme) && typeof p.theme === 'string');
+  if (p.outcome !== undefined)
+    expect(p.version === 2 && within(p.outcome, 0, meta.duration) && p.outcome < meta.duration);
   expect(p.viewLabels === undefined || ['zh', 'en'].includes(p.viewLabels));
   expect(
     ['duo', 'detail', 'overview'].includes(p.layout) &&
@@ -225,11 +284,33 @@ export function parseProject(json, meta) {
   expect(Array.isArray(p.cues) && p.cues.length > 0 && p.cues.length <= MAX_CUES);
   expect(Array.isArray(p.masks) && p.masks.length <= MAX_MASKS);
   const cues = p.cues.map((c, i) => {
-    expect(
-      c && textOK(c.text, 96) && within(c.z, 1.1, 9) && within(c.x, 0, 1) && within(c.y, 0, 1)
-    );
+    expect(c && textOK(c.text, 96) && within(c.x, 0, 1) && within(c.y, 0, 1));
     expect(!i ? c.t === 0 : within(c.t, p.cues[i - 1].t + MIN_GAP - 0.0001, meta.duration - 0.039));
-    return cue(c.t, c.x, c.y, c.z, c.text);
+    const result = cue(c.t, c.x, c.y, c.z, c.text);
+    if (c.w !== undefined || c.h !== undefined) {
+      expect(p.version === 2 && within(c.w, MIN_SIDE, 1) && within(c.h, MIN_SIDE, 1));
+      expect(within(c.x, c.w / 2 - 1e-7, 1 - c.w / 2 + 1e-7));
+      expect(within(c.y, c.h / 2 - 1e-7, 1 - c.h / 2 + 1e-7));
+      expect(c.z === boxScale(c.w, c.h));
+      Object.assign(result, { w: c.w, h: c.h });
+    } else expect(within(c.z, 1.1, 9));
+    if (
+      c.unframed === true &&
+      !c.w &&
+      p.version === 2 &&
+      p.cues.length === 1 &&
+      p.layout === 'overview'
+    )
+      result.unframed = true;
+    if (c.still !== undefined) {
+      expect(
+        p.version === 2 &&
+          within(c.still, result.t, meta.duration) &&
+          c.still < (p.cues[i + 1]?.t ?? meta.duration)
+      );
+      result.still = c.still;
+    }
+    return result;
   });
   const masks = p.masks.map((m) => {
     expect(
@@ -246,6 +327,7 @@ export function parseProject(json, meta) {
     start: p.start,
     end: Math.min(meta.duration, p.end),
     title: p.title,
+    ...(p.outcome !== undefined ? { outcome: p.outcome } : {}),
     ...(p.viewLabels ? { viewLabels: p.viewLabels } : {}),
     theme: p.theme,
     layout: p.layout,
@@ -280,6 +362,8 @@ export function restoreProject(json, meta, fileIdentity) {
   project.start = Math.max(0, round(project.start - meta.origin, 5));
   project.end = Math.min(meta.duration, round(project.end - meta.origin, 5));
   for (const c of project.cues.slice(1)) c.t = round(c.t - meta.origin);
+  for (const c of project.cues) if (c.still !== undefined) c.still = round(c.still - meta.origin);
+  if (project.outcome !== undefined) project.outcome = round(project.outcome - meta.origin);
   try {
     return { project: parseProject(JSON.stringify(project), meta), rebased: true };
   } catch {

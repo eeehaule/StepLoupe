@@ -1,5 +1,8 @@
 // Small 24x24 line icons. All controls have an accessible text name.
 const shapes = {
+  tap: 'M8 12V7a2 2 0 1 1 4 0v6-3a1.7 1.7 0 0 1 3.4 0v3-1a1.7 1.7 0 0 1 3.4 0v2a1.6 1.6 0 0 1 3.2 0v2q0 6-6 6h-1c-4 0-5-2-7-4l-4-5q-1-3 2-2l2 1v3M4 6 2 5m4-2L5 1m9 2 1-2M10 2V1',
+  sliders:
+    'M4 7h3m4 0h9M4 17h9m4 0h3M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   move: 'M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3',
   rect: 'M3 7V4h3m4 0h4m4 0h3v3m0 4v2m0 4v3h-3m-4 0h-4m-4 0H3v-3m0-4v-2M9 12h6m-3-3v6',
   prev: 'M15 5l-7 7 7 7',

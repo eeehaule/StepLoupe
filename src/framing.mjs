@@ -1,50 +1,68 @@
-import { clamp, round, visibleRegion, setTarget } from './model.mjs';
+import { clamp, round, normalizedBox, setTarget, boxScale, MIN_SIDE } from './model.mjs';
 
-// Gestures are expressed in source pixels, not CSS pixels. This keeps the same
-// corner fixed on phones, rotated inputs and letterboxed recordings.
-export const MIN_ZOOM = 1.1;
-export const MAX_ZOOM = 9;
-export function dragCorner(project, cue, corner, delta) {
-  const { width, height } = project.source;
-  const view = visibleRegion(project, cue);
-  const sx = corner.endsWith('e') ? 1 : -1;
-  const sy = corner.startsWith('s') ? 1 : -1;
-  const ax = sx > 0 ? view.x : view.x + view.w;
-  const ay = sy > 0 ? view.y : view.y + view.h;
-  const dx = sx * delta.x * width;
-  const dy = sy * delta.y * height;
-  // The larger axis of a diagonal drag drives the size. Pure horizontal
-  // and vertical drags both work. Saturated height can still grow sideways.
-  const aspect = visibleRegion(project, { ...cue, z: MAX_ZOOM });
-  const ratio = aspect.w / aspect.h;
-  const change = Math.abs(dx) >= Math.abs(dy) ? dx : dy * ratio;
-  const limitX = sx > 0 ? width - ax : ax;
-  const limitY = sy > 0 ? height - ay : ay;
-  const limit = Math.min(limitX, limitY >= height - 0.001 ? width : limitY * ratio);
-  const target = clamp(view.w + change, width / MAX_ZOOM, Math.max(limit, view.w));
-  // Very wide recordings can already occupy the full height at several zoom
-  // values. A returned drag must keep the original value and off-center aim.
-  if (Math.abs(target - view.w) < 0.0001) return { ...cue };
-  const fit = Math.max(MIN_ZOOM, Math.ceil((width / limit - 1e-6) * 10) / 10);
-  const z = clamp(round(width / target, 1), Math.min(cue.z, fit), MAX_ZOOM);
-  if (Math.abs(z - cue.z) < 0.000001) return { ...cue };
-  const size = visibleRegion(project, { ...cue, z });
-  if (Math.abs(size.w - view.w) < 0.0001) return { ...cue };
-  const out = { ...cue, z };
-  setTarget(out, (ax + (sx * size.w) / 2) / width, (ay + (sy * size.h) / 2) / height);
-  return out;
+export function frameSize(cue, source) {
+  return cue.w
+    ? Math.round(cue.w * source.width) + '×' + Math.round(cue.h * source.height)
+    : cue.z.toFixed(1) + '×';
 }
 
-// Fit the rectangle drawn in either direction to the output's aspect ratio.
-export function fitBox(project, cue, from, to) {
-  const { width, height } = project.source;
-  const aspect = visibleRegion(project, { ...cue, z: MAX_ZOOM });
-  const w = Math.max(
-    Math.abs(to.x - from.x) * width,
-    Math.abs(to.y - from.y) * height * (aspect.w / aspect.h)
-  );
-  const z = clamp(Math.floor((width / w + 1e-6) * 10) / 10, MIN_ZOOM, MAX_ZOOM);
-  const out = { ...cue, z };
-  setTarget(out, (from.x + to.x) / 2, (from.y + to.y) / 2);
-  return out;
+// Geometry is normalized to the source so the box doesn't depend on zoom,
+// letterboxing, a caption edit or the aspect ratio of an output template.
+export function freeBox(cue, { x, y, w, h }) {
+  w = clamp(round(w, 8), MIN_SIDE, 1);
+  h = clamp(round(h, 8), MIN_SIDE, 1);
+  const result = { ...cue, w, h, z: boxScale(w, h) };
+  setTarget(result, x, y);
+  return result;
+}
+
+// A side changes one dimension. A corner changes both. The opposite edge
+// stays fixed even when the pointer runs past it or leaves the video.
+export function dragCorner(project, cue, handle, delta) {
+  const box = normalizedBox(project, cue);
+  function span(center, size, start, end, shift) {
+    let lo = Math.max(0, center - size / 2);
+    let hi = Math.min(1, center + size / 2);
+    if (handle.includes(start)) lo = clamp(lo + shift, 0, hi - MIN_SIDE);
+    if (handle.includes(end)) hi = clamp(hi + shift, lo + MIN_SIDE, 1);
+    return [(lo + hi) / 2, hi - lo];
+  }
+  const [x, w] = span(box.x, box.w, 'w', 'e', delta.x);
+  const [y, h] = span(box.y, box.h, 'n', 's', delta.y);
+  if (Math.abs(w - box.w) < 1e-8 && Math.abs(h - box.h) < 1e-8) return { ...cue };
+  return freeBox(cue, { x, y, w, h });
+}
+
+export function fitBox(project, cue, a, b) {
+  return freeBox(cue, {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+    w: Math.abs(a.x - b.x),
+    h: Math.abs(a.y - b.y),
+  });
+}
+
+// Preserve shape while scaling, including rectangular selections near edges.
+// Zoom is relative to the longest normalized side, not to the CSS preview.
+export function zoomLimits(cue) {
+  if (!cue.w) return { min: 1.1, max: 9 };
+  const shortest = Math.min(cue.w, cue.h);
+  const longest = Math.max(cue.w, cue.h);
+  return { min: 1, max: round(shortest / longest / MIN_SIDE, 1) };
+}
+export function scaleBox(cue, scale) {
+  const { min, max } = zoomLimits(cue);
+  const z = clamp(round(scale, 1), min, max);
+  if (!cue.w || z === cue.z) return { ...cue, z };
+  const k =
+    clamp(1 / z, MIN_SIDE * Math.max(cue.w / cue.h, cue.h / cue.w), 1) / Math.max(cue.w, cue.h);
+  return freeBox(cue, { ...cue, w: cue.w * k, h: cue.h * k });
+}
+export function replaceFrame(cue, next) {
+  // A canceled drag can cross the boundary from point cues to free boxes.
+  if (!next.w) {
+    delete cue.w;
+    delete cue.h;
+  }
+  Object.assign(cue, next);
 }

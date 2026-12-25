@@ -34,8 +34,10 @@ const result = await build({
   platform: 'browser',
 });
 const script = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const lessonCss = await get('src/lesson.css');
 const single = html
   .replace('/*STYLE*/', () => css)
+  .replace('/*LESSON*/', () => lessonCss)
   .replace('/*SAMPLE*/', () => mp4.toString('base64'))
   .replace('/*SAMPLE_ZH*/', () => mp4Zh.toString('base64'))
   .replace('/*SELECTION*/', () => selection.toString('base64'))

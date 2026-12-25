@@ -29,6 +29,7 @@ import {
 } from './model.mjs';
 import { makeRenderer } from './render.mjs';
 import { reviewFocus } from './review.mjs';
+import { previewLesson } from './lesson.mjs';
 import { analyze, bitRate, encode, fail } from './media.mjs';
 
 function name(app) {
@@ -260,7 +261,17 @@ export async function suggestSteps(app) {
     const apply = button('', 'check', 'btn primary', () => {
       // Keep the original suggestion number when an intermediate shot is omitted.
       const cues = proposed
-        .map((c, i) => ({ ...c, text: reuse.checked ? app.p.cues[i]?.text || '' : '' }))
+        .map((c, i) => {
+          // The first cue often starts before the control is on screen.
+          // Reuse the exact instant checked in the review when possible.
+          const still = review.shots[i]?.at;
+          const to = proposed[i + 1]?.t ?? app.p.source.duration;
+          return {
+            ...c,
+            text: reuse.checked ? app.p.cues[i]?.text || '' : '',
+            ...(still >= c.t && still < to ? { still } : {}),
+          };
+        })
         .filter((c, i) => selected[i]);
       if (!cues.length) return;
       cues[0].t = 0;
@@ -298,6 +309,14 @@ const remembered = { width: 720, format: 'mp4' };
 export function exportDialog(app) {
   const { p, meta } = app;
   const content = modal(t('clip'), '');
+  const types = element('div', 'switch', { id: 'exportTypes' });
+  const movie = button(t('movie'), 'phone', '', () => setType(false));
+  const guide = button(t('lesson'), 'tap', '', () => setType(true));
+  guide.id = 'exportLesson';
+  movie.id = 'exportMovie';
+  types.append(movie, guide);
+  content.append(types);
+  let interactive = false;
   const chooser = (id, label, choices, value) => {
     const row = element('label', 'field', { textContent: t(label) });
     const select = element('select', '', { id });
@@ -388,7 +407,8 @@ export function exportDialog(app) {
     const settings = { ...remembered, audio: sound.checked };
     if (bounds.start !== p.start || bounds.end !== p.end)
       app.modify(() => Object.assign(p, bounds));
-    await runExport(app, settings);
+    if (interactive) await previewLesson(app);
+    else await runExport(app, settings);
   });
   confirm.id = 'render';
   content.append(confirm);
@@ -409,7 +429,7 @@ export function exportDialog(app) {
       const steps = count === 1 ? t('stepCountOne') : t('stepCountMany').replace('{n}', count);
       duration.textContent = timecode(b - a, true) + ' · ' + steps;
     }
-    const heavy = ((b - a) * bitRate(Number(size.value))) / 8 > 230e6;
+    const heavy = !interactive && ((b - a) * bitRate(Number(size.value))) / 8 > 230e6;
     warnPanel.hidden = valid && !heavy;
     warnPanel.textContent = valid ? t('heavy') : t('rangeInvalid');
     return valid
@@ -417,7 +437,17 @@ export function exportDialog(app) {
       : null;
   }
   start.oninput = end.oninput = size.onchange = refresh;
-  refresh();
+  function setType(value) {
+    interactive = value;
+    movie.setAttribute('aria-pressed', String(!value));
+    guide.setAttribute('aria-pressed', String(value));
+    format.parentElement.hidden = size.parentElement.hidden = withAudio.hidden = value;
+    confirm.innerHTML = icon(value ? 'tap' : 'export');
+    confirm.append(document.createTextNode(t(value ? 'createLesson' : 'render')));
+    note.textContent = t(value ? 'lessonFrames' : 'privacyWarn');
+    refresh();
+  }
+  setType(false);
 }
 async function runExport(app, settings) {
   const job = busyModal(t('rendering'), t('localOnly'));

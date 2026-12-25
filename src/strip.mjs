@@ -100,14 +100,18 @@ export function createStrip(host, getProject) {
       }
       schedule();
     },
-    { root: host, rootMargin: '90px' }
+    { root: host, rootMargin: '110px 220px' }
   );
 
+  function shotTime(node) {
+    const cue = getProject()?.cues[Number(node.dataset.index)];
+    return cue?.still ?? cue?.t;
+  }
   function repaint(node) {
     const project = getProject();
     const cue = project?.cues[Number(node.dataset.index)];
     if (!cue) return;
-    const image = cache.get(cue.t);
+    const image = cache.get(shotTime(node));
     if (image) {
       paintCrop(node, image, project, cue);
       node.dataset.ready = 'true';
@@ -138,7 +142,7 @@ export function createStrip(host, getProject) {
       if (current !== job) return;
       for (const node of visible) {
         if (node.dataset.ready || !host.contains(node)) continue;
-        const time = getProject().cues[Number(node.dataset.index)]?.t;
+        const time = shotTime(node);
         if (time == null || job.failed.has(time)) continue;
         if (!cache.has(time)) {
           const frame = await job.reader.at(time);
@@ -165,10 +169,7 @@ export function createStrip(host, getProject) {
       if (job !== current) job.reader?.close();
       else if (
         [...visible].some(
-          (node) =>
-            !node.dataset.ready &&
-            host.contains(node) &&
-            !job.failed.has(getProject().cues[Number(node.dataset.index)]?.t)
+          (node) => !node.dataset.ready && host.contains(node) && !job.failed.has(shotTime(node))
         )
       )
         schedule();

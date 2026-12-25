@@ -6,7 +6,11 @@ import { dragCorner, fitBox } from '../src/framing.mjs';
 const sample = makeProject({ width: 1600, height: 900, duration: 9.5 }, ['Title', 'a', 'b', 'c']);
 const close = (a, b) => assert(Math.abs(a - b) < 0.01, a + ' vs ' + b);
 const bounds = (project, target) => {
-  assert(Number.isFinite(target.z) && target.z <= 9 && target.z >= 1.1);
+  assert(Number.isFinite(target.z) && target.z <= 256 && target.z >= 1);
+  if (target.w) {
+    assert.equal(target.z, Number((1 / Math.max(target.w, target.h)).toFixed(1)));
+    assert(target.w >= 1 / 256 && target.h >= 1 / 256 && target.w <= 1 && target.h <= 1);
+  }
   assert(target.x >= 0 && target.x <= 1 && target.y >= 0 && target.y <= 1);
   const r = visibleRegion(project, target);
   assert(r.x >= 0 && r.y >= 0);
@@ -70,8 +74,10 @@ test('draw either way to fit an area, including edges, tall screens and very sho
   }
   const target = fitBox(sample, sample.cues[0], { x: 0.35, y: 0.3 }, { x: 0.65, y: 0.6 });
   const region = bounds(sample, target);
-  assert(region.x <= 560 && region.y <= 270);
-  assert(region.x + region.w >= 1040 && region.y + region.h >= 540);
+  close(region.x, 560);
+  close(region.y, 270);
+  close(region.w, 480);
+  close(region.h, 270);
 });
 test('insert indicator and the edit apply exactly the same timing constraints', () => {
   for (const time of [0, 0.03, 0.1, 0.5, 3.22, 3.23, 3.32, 3.42, 6.26, 9.46, 9.47, 10, NaN]) {
