@@ -130,7 +130,7 @@ try {
   });
   const at = (s) => page.locator(s);
   async function open(file) {
-    await page.goto(pathToFileURL(resolve('docs/index.html')).href + '?lang=zh');
+    await page.goto(pathToFileURL(resolve('docs/index.html')).href + '?edit=video&lang=zh');
     await at('.row').first().waitFor();
     await at('#file').setInputFiles(file);
     const name = file.split(/[\\/]/).at(-1);

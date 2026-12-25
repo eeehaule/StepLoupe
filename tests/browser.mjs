@@ -157,13 +157,15 @@ async function dragArea(x0, y0, x1, y1) {
 }
 try {
   console.log('Browser', browser.version());
-  await page.goto(base);
+  await page.goto(base + '?edit=video');
   await page.waitForSelector('#cues .row');
   await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
   assert.equal(await $('.row').count(), 3);
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
   await snap('editor-en');
   await audit('desktop');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'home');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'A');
   await click('#work');
@@ -486,7 +488,7 @@ try {
     () => document.querySelector('#filename').textContent === 'Fieldprint.mp4'
   );
   assert.equal(await $('.row').count(), 3);
-  await page.goto(base + '?lang=zh');
+  await page.goto(base + '?edit=video&lang=zh');
   await page.waitForSelector('#cues .row');
   assert.equal(await $('#filename').textContent(), 'Fieldprint-zh.mp4');
   assert.equal(await $('#play').innerText(), '播放示例');

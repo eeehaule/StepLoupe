@@ -90,7 +90,7 @@ try {
     assert.equal(await file.failure(), null);
     return file;
   };
-  await p.goto(base + '?lang=zh');
+  await p.goto(base + '?edit=video&lang=zh');
   await $('#film[data-ready]').waitFor();
   await p.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
   const original = await $('#focusBox').boundingBox();
@@ -321,7 +321,7 @@ try {
     locale: 'en-US',
   });
   const l = (s) => phone.locator(s);
-  await phone.goto(base + '?lang=en');
+  await phone.goto(base + '?edit=video&lang=en');
   await l('#film[data-ready]').waitFor();
   await l('#file').setInputFiles('assets/fieldprint.mp4');
   await l('#editor.starting').waitFor();
@@ -355,6 +355,9 @@ try {
   await phone.screenshot({ path: resolve(out, 'pixels-390.png') });
   await l('#applySize').tap();
   await l('#monitor').tap();
+  await l('#lessonPreview .practiceHit').waitFor();
+  await l('#closePanel').tap();
+  await l('#showPreview').tap();
   await l('[data-layout="overview"]').tap();
   await l('#showEdit').tap();
   await l('#tryGuide').tap();

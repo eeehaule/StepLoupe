@@ -35,7 +35,7 @@ try {
           Math.abs(video.currentTime - t) < 0.004
         );
       }, time);
-    await page.goto(source + '?lang=' + lang);
+    await page.goto(source + '?edit=video&lang=' + lang);
     await at(4.6);
     // Measure the displayed control. Local file origins keep canvas readback isolated.
     const checkboxBlue = async () => {
@@ -130,7 +130,7 @@ try {
     );
   }
   const fallback = await browser.newPage();
-  await fallback.goto(source + '?lang=zh');
+  await fallback.goto(source + '?edit=video&lang=zh');
   await fallback.evaluate(() => {
     document.querySelector('video').src = 'data:video/mp4;base64,YmFk';
   });

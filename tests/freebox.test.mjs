@@ -8,6 +8,7 @@ import {
   lessonOutcome,
   cue,
   makeProject,
+  rosterProject,
   parseProject,
   normalizedBox,
   viewAt,
@@ -176,4 +177,85 @@ test('smart selection uses measured controls and never fabricates a missing row 
   const box = frameControl(demo(), cue(), row);
   assert(box.w > row.w && box.h > row.h);
   assert(!find(310, 170));
+});
+
+test('practice clues round trip as plain optional text without leaking into new steps', () => {
+  const p = demo();
+  p.cues[0].clue = 'Look <here> & read it';
+  assert.deepEqual(read(p), p);
+  const i = addCue(p, 1.5);
+  assert.equal(p.cues[i].clue, undefined);
+  p.cues[0].clue = 'x'.repeat(120);
+  assert.deepEqual(read(p), p);
+  for (const bad of ['x'.repeat(121), 0, { html: 'oops' }, null]) {
+    p.cues[0].clue = bad;
+    assert.throws(() => read(p), /invalidProject/);
+  }
+});
+
+test('the default reader mode is opt-in, validated and restorable', () => {
+  const p = demo();
+  assert.equal(read(p).practiceFirst, undefined);
+  p.practiceFirst = true;
+  assert.deepEqual(read(p), p);
+  p.practiceFirst = 'false';
+  assert.throws(() => read(p), /invalidProject/);
+});
+
+test('the signup exercise imports as three actionable steps with its original clues', () => {
+  const meta = { width: 1440, height: 810, duration: 9 };
+  const copy = [
+    'Signups',
+    'Find',
+    'Select',
+    'Export',
+    'Tab',
+    'Checkbox',
+    'Button',
+    'Export',
+    'All',
+    'Confirmed',
+    'Select',
+    'One',
+    'Tab2',
+    'Undo',
+  ];
+  const p = rosterProject(meta, copy, 'en');
+  const saved = parseProject(JSON.stringify(p), meta);
+  assert.deepEqual(saved, p);
+  assert.equal(saved.practiceFirst, true);
+  assert.deepEqual(
+    lessonSteps(saved).map((r) => r.time),
+    [0, 3.32, 6.25]
+  );
+  assert.deepEqual(
+    saved.cues.map((c) => c.clue),
+    copy.slice(4, 7)
+  );
+  assert.deepEqual(
+    saved.cues.flatMap((c) => c.mistakes.map((m) => m.text)),
+    copy.slice(7)
+  );
+  assert.equal(lessonOutcome(saved).time, 8.5);
+});
+
+test('mistake feedback is local to a step and only stores a bounded rectangle and plain text', () => {
+  const p = demo();
+  const region = { x: 0, y: 0.25, w: 0.1, h: 0.25, text: '<only text>' };
+  p.cues[0].mistakes = [{ ...region, onload: 'arbitrary' }];
+  assert.deepEqual(read(p).cues[0].mistakes, [region]);
+  const index = addCue(p, 1.1);
+  assert.equal(p.cues[index].mistakes, undefined);
+  for (const invalid of [
+    null,
+    [],
+    [region, region, region, region],
+    [{ ...region, x: 0.95 }],
+    [{ ...region, h: 0 }],
+    [{ ...region, text: '' }],
+    [{ ...region, text: 'a'.repeat(121) }],
+  ]) {
+    p.cues[0].mistakes = invalid;
+    assert.throws(() => read(p), /invalidProject/);
+  }
 });

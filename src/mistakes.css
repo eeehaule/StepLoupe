@@ -1,0 +1,279 @@
+/* Author feedback for specific mistakes. The editor is never exported. */
+.clueRow,
+.areaHeading,
+.areaButtons,
+.areaTabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.clueRow label,
+.areaField span {
+  font-weight: 640;
+}
+#mapMistakes,
+.explainHere {
+  color: var(--emerald);
+  min-height: 30px;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 0 7px;
+  background: #e8f4ef;
+}
+.explainHere {
+  color: #66400b;
+  background: #ffdda1;
+  justify-self: start;
+  margin-top: 5px;
+  min-height: 32px;
+}
+.explainHere svg {
+  width: 15px;
+  height: 15px;
+}
+#mapMistakes:hover {
+  background: #d4eee4;
+}
+.explainHere:hover {
+  background: #ffd17e;
+}
+.mistakeEditor {
+  padding: clamp(12px, 2.1vw, 24px);
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  font: 15px/1.45 var(--ui);
+}
+.areaHeading h2 {
+  font-size: 19px;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+.areaTabs button {
+  min-width: 36px;
+  min-height: 36px;
+  padding-inline: 7px;
+  background: #f2f6f5;
+  font-size: 14px;
+  color: var(--dark);
+}
+.areaTabs button[aria-pressed='true'] {
+  background: #8b371a;
+  color: white;
+}
+.areaTabs button:hover:not([disabled], [aria-pressed='true']) {
+  background: #e1eee8;
+}
+.areaHelp {
+  margin: 0;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.areaMap {
+  max-width: calc(clamp(255px, 58dvh, 515px) * var(--aspect));
+  position: relative;
+  width: 100%;
+  margin: auto;
+  border-radius: 8px;
+  outline: 1px solid var(--line);
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.areaMap img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.areaMarks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.areaMap:focus-visible,
+.areaField textarea:focus-visible {
+  outline: 3px solid #1366c5;
+  outline-offset: 3px;
+}
+.areaMarks span {
+  position: absolute;
+  outline: 2px solid #aa4820;
+  border-radius: 4px;
+  color: white;
+  font: bold 14px var(--mono);
+  text-shadow: 1px 1px 2px #4d1400;
+  background: #a9381322;
+  box-shadow: 0 0 0 3px #fff;
+}
+.areaMarks .areaWrong {
+  outline-style: dashed;
+  display: grid;
+  align-items: center;
+  justify-content: center;
+}
+.areaWrong b {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #904024;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  box-shadow: 0 0 0 1px white;
+}
+.areaMarks .chosen {
+  background: #98380c1f;
+  outline: 3px solid #9c3514;
+  box-shadow: 0 0 0 5px white;
+}
+.areaMarks .areaRight {
+  outline: 3px solid var(--amber);
+  background: #fff8cb20;
+  box-shadow: 0 0 0 4px #452b02;
+}
+.areaField {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.areaField textarea {
+  width: 100%;
+  padding: 9px 12px;
+  font: 16px/1.4 var(--ui);
+  border: 1px solid #b7cdca;
+  border-radius: 8px;
+  color: var(--ink);
+  resize: vertical;
+}
+.areaButtons {
+  justify-content: flex-end;
+}
+.areaNotice {
+  margin-right: auto;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.areaNotice.problem {
+  color: #8b371a;
+}
+.areaField textarea:disabled {
+  background: #f1f5f4;
+}
+.areaField textarea {
+  scroll-margin-bottom: 64px;
+}
+#areaText::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+.areaMap img {
+  max-width: 100%;
+}
+#mistakeEditor .areaRight {
+  pointer-events: none;
+}
+@media (max-height: 520px) {
+  #content:has(#mistakeEditor) {
+    padding: 8px 10px;
+  }
+  #mistakeEditor {
+    gap: 7px 13px;
+    padding: 9px 12px;
+  }
+  #mistakeEditor .areaHelp {
+    font-size: 13px;
+  }
+  #mistakeEditor textarea {
+    min-height: 65px;
+  }
+  #mistakeEditor .areaTabs button {
+    min-height: 30px;
+  }
+  #mistakeEditor .areaHeading h2 {
+    font-size: 16px;
+  }
+  #mistakeEditor .areaMap {
+    max-width: calc(max(160px, 100dvh - 194px) * var(--aspect));
+  }
+  #mistakeEditor .areaButtons button {
+    height: 35px;
+  }
+}
+#removeArea {
+  color: var(--warn);
+}
+@container lesson (max-width:575px) {
+  .areaHeading {
+    flex-wrap: wrap;
+  }
+  .areaHeading h2 {
+    font-size: 17px;
+  }
+  .areaTabs {
+    gap: 5px;
+  }
+  .areaTabs button {
+    min-width: 32px;
+    font-size: 13px;
+  }
+  .areaHelp,
+  .areaNotice {
+    font-size: 13px;
+  }
+  .areaButtons {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .areaButtons button {
+    padding-inline: 9px;
+  }
+  .areaNotice:not(:empty) {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  #removeArea svg {
+    display: none;
+  }
+  .mistakeEditor {
+    gap: 10px;
+  }
+}
+@container lesson (min-width:683px) {
+  .mistakeEditor {
+    grid-template-columns: minmax(0, 2fr) minmax(245px, 1fr);
+    gap: 12px 20px;
+  }
+  .areaHeading,
+  .areaHelp {
+    grid-column: 1/-1;
+  }
+  .areaMap {
+    grid-row: 3/5;
+    align-self: center;
+  }
+  .areaField {
+    align-self: end;
+  }
+  .areaField textarea {
+    min-height: 110px;
+  }
+  .areaButtons {
+    flex-wrap: wrap;
+    align-self: start;
+  }
+  .areaNotice:not(:empty) {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .areaButtons button {
+    padding-inline: 9px;
+  }
+}

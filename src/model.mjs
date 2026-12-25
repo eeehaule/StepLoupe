@@ -3,6 +3,7 @@ export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const round = (n, places = 3) => Number(n.toFixed(places));
 export const MAX_CUES = 120;
 export const MAX_MASKS = 24;
+export const MAX_MISTAKES = 3;
 export const MIN_GAP = 0.1;
 // Free boxes are stored as fractions of the source, independent of the
 // output template. Old point + zoom cues keep their original framing.
@@ -87,6 +88,52 @@ export function makeProject(meta, sampleCopy, sampleLanguage) {
         ]
       : [{ ...cue(), unframed: true }],
   };
+}
+// The two language versions of the signup recording share geometry and timing.
+// Keep its hand-authored exercise separate from automatic step detection.
+export function rosterProject(meta, copy, lang) {
+  const project = makeProject(meta, copy, lang);
+  project.practiceFirst = true;
+  const frames = [
+    [0, 543, 245, 236, 70],
+    [3.32, 265, 379, 177, 54],
+    [6.25, 1138, 107, 240, 74],
+  ];
+  project.cues = frames.map(([t, left, top, width, height], i) => {
+    const w = width / meta.width,
+      h = height / meta.height;
+    return {
+      ...cue(
+        t,
+        (left + width / 2) / meta.width,
+        (top + height / 2) / meta.height,
+        boxScale(w, h),
+        copy[i + 1]
+      ),
+      w,
+      h,
+      clue: copy[i + 4],
+    };
+  });
+  const wrong = (x, y, w, h, n) => ({
+    x: x / meta.width,
+    y: y / meta.height,
+    w: w / meta.width,
+    h: h / meta.height,
+    text: copy[n],
+  });
+  project.cues[0].mistakes = [
+    wrong(1138, 107, 240, 74, 7), // Export
+    wrong(260, 374, 210, 66, 8), // Select all
+    wrong(831, 245, 235, 70, 9), // Confirmed
+  ];
+  project.cues[1].mistakes = [
+    wrong(1138, 107, 240, 74, 10),
+    wrong(263, 511, 65, 272, 11), // Check one row
+    wrong(543, 245, 236, 70, 12),
+  ];
+  project.cues[2].mistakes = [wrong(260, 374, 210, 66, 13)];
+  return project;
 }
 export const activeIndex = (cues, time) =>
   Math.max(
@@ -274,6 +321,8 @@ export function parseProject(json, meta) {
   expect(textOK(p.title, 60) && Object.hasOwn(themes, p.theme) && typeof p.theme === 'string');
   if (p.outcome !== undefined)
     expect(p.version === 2 && within(p.outcome, 0, meta.duration) && p.outcome < meta.duration);
+  if (p.practiceFirst !== undefined)
+    expect(p.version === 2 && typeof p.practiceFirst === 'boolean');
   expect(p.viewLabels === undefined || ['zh', 'en'].includes(p.viewLabels));
   expect(
     ['duo', 'detail', 'overview'].includes(p.layout) &&
@@ -302,6 +351,32 @@ export function parseProject(json, meta) {
       p.layout === 'overview'
     )
       result.unframed = true;
+    if (c.clue !== undefined) {
+      expect(p.version === 2 && textOK(c.clue, 120));
+      if (c.clue.trim()) result.clue = c.clue;
+    }
+    if (c.mistakes !== undefined) {
+      expect(
+        p.version === 2 &&
+          !result.unframed &&
+          Array.isArray(c.mistakes) &&
+          c.mistakes.length > 0 &&
+          c.mistakes.length <= MAX_MISTAKES
+      );
+      result.mistakes = c.mistakes.map((area) => {
+        expect(
+          area &&
+            textOK(area.text, 120) &&
+            !!area.text.trim() &&
+            within(area.x, 0, 1) &&
+            within(area.y, 0, 1) &&
+            within(area.w, MIN_SIDE, 1 - area.x + 1e-7) &&
+            within(area.h, MIN_SIDE, 1 - area.y + 1e-7)
+        );
+        const { x, y, w, h, text } = area;
+        return { x, y, w, h, text };
+      });
+    }
     if (c.still !== undefined) {
       expect(
         p.version === 2 &&
@@ -329,6 +404,7 @@ export function parseProject(json, meta) {
     title: p.title,
     ...(p.outcome !== undefined ? { outcome: p.outcome } : {}),
     ...(p.viewLabels ? { viewLabels: p.viewLabels } : {}),
+    ...(p.practiceFirst ? { practiceFirst: true } : {}),
     theme: p.theme,
     layout: p.layout,
     smooth: p.smooth,

@@ -1,215 +1,143 @@
-// Render the poster and the inline README animation from actual browser exports.
-import { spawn, execFileSync } from 'node:child_process';
-import { once } from 'node:events';
-import { writeFile } from 'node:fs/promises';
+// Capture the actual exercise, authoring workflow and its scriptless output.
+// Record in a fresh, offline browser context.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
 import { launch } from './browser.mjs';
+import { recorder } from './recorder.mjs';
+
 const browser = await launch();
-const zh = process.argv.includes('--zh');
-const suffix = zh ? '-zh' : '';
-let ff;
+const touch = process.argv.includes('--touch');
+const zh = process.argv.includes('--zh') || touch;
+const lang = zh ? 'zh' : 'en',
+  proof = process.argv.includes('--proof');
+const dir = resolve('.qa/showcase-' + (touch ? 'touch' : lang) + (proof ? '-proof' : ''));
+const errors = [];
+const page = await browser.newPage({
+  viewport: touch ? { width: 390, height: 844 } : { width: 1366, height: 768 },
+  locale: lang,
+  isMobile: touch,
+  hasTouch: touch,
+  deviceScaleFactor: touch ? 2 : 1,
+  acceptDownloads: true,
+  reducedMotion: 'reduce',
+});
+page.setDefaultTimeout(8000);
+page.on('request', (r) => {
+  if (/^https?:/.test(r.url())) errors.push(r.url());
+});
+page.on('pageerror', (e) => errors.push(e.message));
+const $ = (s) => page.locator(s + ':visible');
+const { mark, click, move, target, hold, end, gif } = await recorder(page, dir, { touch, proof });
 try {
-  // Walk the same standalone download a reader gets. Keep the page's own
-  // layout, masks and focus regions, even when the recording changes.
-  const reader = await browser.newPage({
-    viewport: { width: 1280, height: 850 },
-    javaScriptEnabled: false,
-  });
-  await reader.goto(pathToFileURL(resolve('.qa/guides/' + (zh ? 'zh' : 'en') + '.html')).href);
-  const slides = [];
-  for (let i = 0; i < 4; i++) {
-    const card = reader.locator('.lessonPage:visible');
-    const spot = card.locator('.lessonSpot');
-    await card.waitFor();
-    const box = await card.boundingBox();
-    const target = i < 3 ? await spot.boundingBox() : null;
-    const png = await card.screenshot({ animations: 'disabled' });
-    slides.push({
-      image: 'data:image/png;base64,' + png.toString('base64'),
-      x: target ? (target.x + target.width * 0.64 - box.x) / box.width : 0,
-      y: target ? (target.y + target.height * 0.52 - box.y) / box.height : 0,
-    });
-    if (target) await spot.click();
+  await page.context().setOffline(true);
+  await page.goto(pathToFileURL(resolve('docs/index.html')).href + '?lang=' + lang);
+  await $('.lessonSpot').waitFor();
+  await mark('start');
+  await hold(16);
+  await click('#rosterTask', 14);
+  await $('.practiceHit').waitFor();
+  await mark('task');
+  await click('.misTarget.reply2', 39);
+  assert.match(await $('.wrongClue').innerText(), /110/);
+  await mark('wrong');
+  await click('.practiceHit', 19);
+  await click('.misTarget.reply2', 31, 0.5, 0.1);
+  assert.match(await $('.wrongClue').innerText(), /一人|one person/);
+  await mark('one');
+  await click('.getHint', 16);
+  await mark('hint');
+  await click('.practiceHit', 16);
+  if (touch) {
+    await click('.magnify summary', 15);
+    const view = await $('.mapViewport').boundingBox();
+    const c = await page.context().newCDPSession(page);
+    for (let swipe = 0; swipe < 2; swipe++) {
+      const pos = { x: view.x + view.width * 0.92, y: view.y + 68 };
+      for (let i = 0; i <= 13; i++) {
+        const pt = { ...pos, x: pos.x - i * view.width * 0.068 };
+        await c.send('Input.dispatchTouchEvent', {
+          type: !i ? 'touchStart' : i === 13 ? 'touchEnd' : 'touchMove',
+          touchPoints: i === 13 ? [] : [{ ...pt, id: 1 }],
+        });
+        await move(pt, 1);
+        if (proof) await page.waitForTimeout(40);
+      }
+      await page.waitForTimeout(290);
+      await hold(7);
+    }
+    assert(await $('.mapViewport').evaluate((e) => e.scrollLeft > 300));
+    await mark('pan');
   }
-  await reader.close();
-  const page = await browser.newPage();
-  // Decode the actual exported video in presentation order. A first seek in
-  // a background tab can resolve before a video frame is available to draw.
-  const sheet = execFileSync(
-    'ffmpeg',
-    [
-      '-v',
-      'error',
-      '-i',
-      '.qa/demo-portrait' + suffix + '.mp4',
-      '-vf',
-      'fps=12,scale=320:568:flags=lanczos,tile=12x10',
-      '-frames:v',
-      '1',
-      '-vcodec',
-      'png',
-      '-f',
-      'image2pipe',
-      'pipe:1',
-    ],
-    { windowsHide: true, maxBuffer: 32 * 1024 * 1024 }
-  ).toString('base64');
-  await page.setContent('<canvas width="1280" height="640"></canvas>');
-  await page.evaluate(
-    async ({ zh, slides, sheet }) => {
-      for (const slide of slides) {
-        const img = new Image();
-        img.src = slide.image;
-        await img.decode();
-        slide.image = img;
-      }
-      const video = new Image();
-      video.src = 'data:image/png;base64,' + sheet;
-      await video.decode();
-      const canvas = document.querySelector('canvas'),
-        c = canvas.getContext('2d');
-      const rect = (x, y, w, h, r, fill) => {
-        c.beginPath();
-        c.roundRect(x, y, w, h, r);
-        c.fillStyle = fill;
-        c.fill();
-      };
-      function label(x, y, text, size, weight, color, spacing = 0) {
-        c.font = weight + ' ' + size + 'px "Segoe UI",system-ui,sans-serif';
-        c.fillStyle = color;
-        c.letterSpacing = spacing + 'px';
-        c.fillText(text, x, y);
-        c.letterSpacing = '0px';
-      }
-      function picture(video, x, y, w, h, r) {
-        c.save();
-        c.beginPath();
-        c.roundRect(x, y, w, h, r);
-        c.clip();
-        c.imageSmoothingQuality = 'high';
-        c.drawImage(video, x, y, w, h);
-        c.restore();
-      }
-      window.frame = (time) => {
-        rect(0, 0, 1280, 640, 0, '#e9f1ef');
-        for (let y = 15; y < 640; y += 20)
-          for (let x = 790; x < 1280; x += 20) rect(x, y, 2, 2, 1, '#c2d7d2');
-        rect(64, 44, 48, 48, 12, '#07534a');
-        rect(72, 53, 28, 20, 4, '#fff');
-        rect(76, 57, 20, 12, 2, '#07534a');
-        rect(82, 65, 23, 18, 4, '#ffbf47');
-        c.fillStyle = '#193435';
-        c.beginPath();
-        c.moveTo(91, 69);
-        c.lineTo(99, 74);
-        c.lineTo(91, 79);
-        c.fill();
-        label(127, 82, 'StepLoupe', 42, 760, '#113431', -1.6);
-        label(
-          62,
-          148,
-          zh ? '一段录屏，做成互动教程和竖屏视频' : 'One recording, a clickable guide and a video',
-          zh ? 44 : 36,
-          730,
-          '#113431',
-          zh ? 0 : -1.2
-        );
-        const clicks = [3.32, 6.25, 8.25];
-        const index = clicks.filter((t) => time >= t).length;
-        const { image, x, y } = slides[index];
-        const ratio = Math.min(768 / image.width, 420 / image.height);
-        const width = image.width * ratio,
-          height = image.height * ratio;
-        const left = 58 + (768 - width) / 2,
-          top = 180 + (420 - height) / 2;
-        picture(image, left, top, width, height, 12);
-        if (index < 3) {
-          const pulse = Math.min(1, (clicks[index] - time) / 0.45);
-          const enter = Math.min(1, (time - (clicks[index - 1] || 0)) / 0.8);
-          c.save();
-          c.translate(
-            left + x * width + 48 * (1 - enter) ** 2,
-            top + y * height + 52 * (1 - enter) ** 2
-          );
-          if (pulse < 1) {
-            c.beginPath();
-            c.arc(0, 0, 8 + 25 * (1 - pulse), 0, Math.PI * 2);
-            c.strokeStyle = '#ea8e18';
-            c.lineWidth = 4;
-            c.stroke();
-          }
-          c.scale(0.88 + 0.12 * pulse, 0.88 + 0.12 * pulse);
-          const pointer = new Path2D('M0 0 4 28 10 22 17 36 24 32 17 19 29 18 Z');
-          c.fillStyle = '#112b2c';
-          c.strokeStyle = 'white';
-          c.lineJoin = 'round';
-          c.lineWidth = 2;
-          c.fill(pointer);
-          c.stroke(pointer);
-          c.restore();
-        }
-        rect(891, 28, 338, 584, 24, '#0f3331');
-        const frame = Math.round(time * 12);
-        c.save();
-        c.beginPath();
-        c.roundRect(900, 36, 320, 568, 16);
-        c.clip();
-        c.drawImage(
-          video,
-          (frame % 12) * 320,
-          Math.floor(frame / 12) * 568,
-          320,
-          568,
-          900,
-          36,
-          320,
-          568
-        );
-        c.restore();
-        // The demo always includes a light desktop window in this region.
-        if (!c.getImageData(930, 130, 260, 90).data.some((v, i) => i % 4 === 0 && v > 208)) {
-          throw Error('Missing video in showcase frame at ' + time);
-        }
-        return canvas.toDataURL().split(',')[1];
-      };
-    },
-    { zh, slides, sheet }
-  );
-  const frame = async (t) => Buffer.from(await page.evaluate((t) => window.frame(t), t), 'base64');
-  ff = spawn(
-    'ffmpeg',
-    [
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-y',
-      '-framerate',
-      '12',
-      '-f',
-      'image2pipe',
-      '-vcodec',
-      'png',
-      '-i',
-      'pipe:0',
-      '-an',
-      '-filter_complex',
-      'scale=1040:520:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
-      '-loop',
-      '0',
-      'assets/preview' + suffix + '.gif',
-    ],
-    { stdio: ['pipe', 'ignore', 'inherit'], windowsHide: true }
-  );
-  const exit = once(ff, 'close');
-  for (let i = 0; i < 114; i++) {
-    const picture = await frame(i / 12);
-    if (!zh && i === 54) await writeFile('docs/social.png', picture);
-    if (!ff.stdin.write(picture)) await once(ff.stdin, 'drain');
+  await click('.practiceHit', 27);
+  await $('.outcome').waitFor();
+  await mark('done');
+  await click('#otherTask', 11);
+  await $('.lessonSpot').waitFor();
+  await click('.lessonSpot', 13);
+  await mark('edit');
+  await click('#editSample', 0);
+  await $('#film[data-ready]').waitFor();
+  await $('.cueImage[data-ready]').first().waitFor();
+  assert.match(await $('#caption').inputValue(), /Stamp|印章/);
+  await hold(19);
+  await mark('step-2');
+  if (touch) {
+    await click('#tryGuide', 8);
+    await click('.lessonSpot', 16);
+    await click('.practiceStart', 10);
+  } else {
+    const point = await target('[data-corner=w]');
+    await move(point, 11);
+    await page.mouse.down();
+    await hold(4, true);
+    await move({ x: point.x + 54, y: point.y }, 13);
+    await page.mouse.up();
+    await hold(12);
+    await mark('reframe');
+    await click('#testStep', 0);
   }
-  ff.stdin.end();
-  if ((await exit)[0]) throw Error('GIF render failed');
+  await $('.practiceHit').waitFor();
+  await hold(12);
+  await click('.lessonOutside.trialOnly', 16, 0.91, 0.05);
+  await click('#explainHere', 12);
+  const message = zh ? '先打开印章，再保存海报。' : 'Turn on the stamp before saving.';
+  for (let i = 1; i <= message.length; i++) {
+    await $('#areaText').fill(message.slice(0, i));
+    await hold(zh ? 2 : 1);
+  }
+  await mark('explain');
+  await click('#saveAreas', 24);
+  assert.equal(await $('.wrongClue').innerText(), message);
+  await mark('specific');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    click('#downloadLesson', 17),
+  ]);
+  const file = resolve(dir, 'guide.html');
+  await download.saveAs(file);
+  assert(!/<script|<video|https?:/i.test(await readFile(file, 'utf8')));
+  await mark('download');
+  await page.goto(pathToFileURL(file).href);
+  await $('.lessonSpot').waitFor();
+  await hold(14);
+  await click('.lessonSpot', 12);
+  await click('.practiceStart', 12);
+  await click('.misTarget', 25);
+  assert.equal(await $('.wrongClue').innerText(), message);
+  await mark('replay');
+  await click('.practiceHit', 14);
+  await click('.practiceHit', 28);
+  await $('.outcome').waitFor();
+  await mark('finished');
+  assert.deepEqual(errors, []);
 } finally {
-  if (ff?.exitCode === null) ff.kill();
+  await end();
   await browser.close();
+}
+if (!touch) {
+  const suffix = zh ? '-zh' : '';
+  gif('assets/preview' + suffix + '.gif', 'start', 'done');
+  gif('assets/editor' + suffix + '.gif', 'edit', 'download');
 }

@@ -1,28 +1,32 @@
 # StepLoupe
 
-**把录屏做成能跟着点的教程。** 你框出按钮，写下这一步要做什么。读者点中截图里的按钮，就能看到下一步。同一组步骤也能导出竖屏视频。
+**把一段录屏做成能动手练的教程。** 读者先跟着黄框点，再隐藏黄框自己试。点错了，当场看到原因。点对了，进入下一步。发给同事的是一个 HTML 文件，用浏览器打开就能练，断网也能用。
 
-[**点三下，做一张日落海报**](https://eeehaule.github.io/StepLoupe/guide/zh.html) · [改第 2 步的选框](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2) · [下载离线编辑器](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
+[**试一题，导出 18 人的报名表**](https://eeehaule.github.io/StepLoupe/guide/practice-zh.html) · [跟着做日落海报](https://eeehaule.github.io/StepLoupe/guide/zh.html) · [用自己的录屏制作](https://eeehaule.github.io/StepLoupe/?lang=zh) · [下载离线版](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
 
-[![左侧是可以点击的三步教程，右侧是用相同步骤导出的竖屏视频](assets/preview-zh.gif)](https://eeehaule.github.io/StepLoupe/guide/zh.html)
+报名表里有 128 人，只想导出待确认的 18 人。试着先点「全选本页」，再点灰色的「导出所选」。两次操作会得到不同的解释。在截图里随便试，真实名单不会改变。
 
-两份成品都来自[这段 9.5 秒的录屏](assets/fieldprint-zh.mp4)。点上图打开互动版。想离线体验，可以直接[下载这份教程](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-zh.html)，用浏览器打开。整个网页只有一个文件，断网也能从头点到尾。
+[![先全选、再筛选，查看误点提示后完成报名表练习](assets/preview-zh.gif)](https://eeehaule.github.io/StepLoupe/guide/practice-zh.html)
 
-## 试着改一步
+适合给新同事演练后台操作、教客户改设置，也适合把反复被问到的步骤做成一页说明。想看过程，可以用同一组步骤导出竖屏视频。想让对方自己做一遍，就发[离线练习](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-practice-zh.html)。练习只在截图间切换，不会登录真实系统，也不记录成绩。
 
-1. [打开第 2 步「印章」](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)。拉黄框的上边和下边，把右侧整列设置框进去。再点「自由框选」，从框内起笔只圈住开关。开关太小不好拖，就点「精调」放大后拉边，也能直接输入像素值。
-2. 点「预览互动教程」，再点「日落」进入第 2 步。点铅笔改说明，字幕会一起改。截图里开关已经打开了？点「换截图」挑一张操作前的画面，视频里的切换时间保持不变。
-3. 点「下载互动网页」，发给需要跟着做的人。想发视频，回到编辑器点「导出」，选取片段并生成视频。上半屏交代位置，下半屏放大细节。
+## 给一个容易点错的按钮写提示
 
-[![把黄框拉高到整列，再重画成横条，打开互动教程点击查看](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)
+[点这里，跟着做一遍](https://eeehaule.github.io/StepLoupe/guide/create-zh.html)。这份九步教程就是用 StepLoupe 做的。[下载示例包](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)可以拿到它的原录屏和编辑项目。
 
-[电脑操作 · 15 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures.mp4) · [手机触控模拟 · 15 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4)
+1. [打开海报教程第 2 步](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)。黄框里的「印章」是正确答案。可以拉边改大小，或点「自由框选」从任意位置重画。
+2. 点「试做这一步」，故意点右上角的「保存海报」。选「给这里写提示」，填上「先打开印章，再保存海报」，点「完成」。手机上点「试做教程」，进入第 2 步再选「自己试」。
+3. 点「下载互动网页」。重新打开文件，到第 2 步选「自己试」，再点保存，试试刚写的提示。也可以把「打开时」改成「自己试」，让读者一上来就练。
+
+[![在海报示例中调整选框、为误点单独写提示并下载网页](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)
+
+[电脑操作 · 39 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures.mp4) · [手机触控模拟 · 31 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4) · [原录屏](assets/fieldprint-zh.mp4) · [海报教程下载](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-zh.html)
 
 ## 换成自己的录屏
 
-点「用我的录屏」，停在第一处操作，点一下按钮或直接拖出一个框。第一步的截图会用你选的那一帧，视频从头开始。点「添加第 2 步」，在时间轴上选画面，再点下一个按钮。步骤多时可以先用「自动找步骤」，逐个确认推荐的时间和选框。
+[进入编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，点「用我的录屏制作」。停在第一次操作前，点一下录屏里的目标按钮或直接拖框，再写一句操作说明。第一步的截图会用你选的那一帧，视频从头开始。点「添加第 2 步」，选另一个时刻，再点下一个按钮。步骤多时可以先用「自动找步骤」。
 
-已有录屏就能用，无需鼠标轨迹。视频留在浏览器里，无需注册，不加水印。
+点「从头试一遍」检查成品。如果某个按钮已经按下，点「换截图」挑一张稍早的画面，视频的切换时间保持不变。录屏在浏览器本地处理，无需鼠标轨迹，无需注册，没有水印。
 
 ### 用一段没录到鼠标的录屏试试
 
@@ -42,11 +46,12 @@
 
 ## 常用功能
 
-上下两幅画面来自同一刻。需要时可以切换到「只看放大」或「只看原图」。
+练习在截图上进行。导出视频时可以选择上下两幅画面，也可以切换到「只看放大」或「只看原图」。
 
 | 你想做什么 | 操作方法 |
 | --- | --- |
-| 导出互动教程 | 可以换截图、添加完成画面。读者可点黄框或放大图前进，打开目录跳步，也能打印全部步骤。 |
+| 设置提示 | 每步有一条默认提示，还可以标出最多 3 个易错位置，分别说明原因。正确答案优先。 |
+| 分享教程 | 可添加完成画面。读者可以跟着点或自己试，也能通过目录跳步、放大截图或打印全部步骤。 |
 | 自动选择放大的位置 | 点「自动找步骤」。工具根据画面变化和停顿给出建议。点小图逐步检查，取消勾选不需要的步骤。 |
 | 调整切换时间 | 点缩略图回到截图，点时间轴编号回到步骤起点。拖动编号或输入开始时间。取消勾选「平滑切换位置」后，放大画面直接跳到下一处。 |
 | 遮住固定区域 | 点「遮挡隐私」，框出要遮住的区域。上下两幅画面都会遮住同一处。 |
@@ -57,7 +62,7 @@
 
 - **兼容性**　建议先试 H.264 编码的 MP4 或 VP9 编码的 WebM。浏览器能播放某个文件，也可能缺少相应的编码器。导出时可以保留主音轨或关闭原声，预览静音仅影响播放。
 - **定位误差**　自动建议来自本地画面分析。滚动页面、动画、没有光标的录屏或长时间静止的弹窗，都可能让判断出错。点选时找不到控件边缘，黄框会移到点击的位置。每个位置都能改。首个步骤固定从零开始。
-- **隐私**　互动网页包含完整截图和放大图，不含原视频和声音。分享前请逐步检查黄框外的内容。遮挡矩形在整段视频中的位置固定，无法跟踪滚动的文字，也不会处理音频。原视频不会改动。字幕和编辑文件可能含有敏感信息，发布前请检查成片。
+- **隐私**　互动网页包含完整截图和放大图，不含原视频和声音。分享前请逐步检查黄框外的内容。遮挡矩形在整段视频中的位置固定，无法跟踪滚动的文字，也不会处理音频。原视频不会改动。提示、字幕和编辑文件可能含有敏感信息，发布前请检查成片。
 - **保存**　浏览器暂存导出结果，内存有限时建议分段导出。刷新或关闭页面前先保存编辑。下次先打开原录屏，再载入对应的 JSON 文件。
 
 ## 键盘操作

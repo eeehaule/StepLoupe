@@ -10,15 +10,15 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
-    <title>StepLoupe — Make interactive guides and vertical videos from screen recordings</title>
+    <title>StepLoupe — Turn screen recordings into hands-on tutorials</title>
     <meta
       name="description"
-      content="Select a button or draw a box on your screen recording. Export a clickable HTML guide and a vertical tutorial video, offline in your browser."
+      content="Build a clickable tutorial with hints for common mistakes. Readers can follow along or practice on their own in a single offline HTML file."
     />
-    <meta property="og:title" content="StepLoupe · Show where to click" />
+    <meta property="og:title" content="StepLoupe · Turn a screen recording into hands-on practice" />
     <meta
       property="og:description"
-      content="One recording, a clickable guide and a vertical video. Select a control or draw a precise close-up. Works offline."
+      content="Readers follow the highlights, then try on their own. Give a different hint for each common mistake. Share one offline page."
     />
     <meta property="og:image" content="https://eeehaule.github.io/StepLoupe/social.png" />
     <meta property="og:type" content="website" />
@@ -37,7 +37,7 @@
     <header class="top">
       <div class="wrapper topIn">
         <h1>
-          <svg aria-hidden="true" viewBox="0 0 36 36">
+          <button id="home" data-hint="home"><svg aria-hidden="true" viewBox="0 0 36 36">
             <rect width="36" height="36" rx="10" fill="#07534a" />
             <rect
               x="6"
@@ -51,7 +51,7 @@
             />
             <rect x="13" y="16" width="17" height="13" rx="3" fill="#ffbf47" />
             <path d="m19 19 6 3.5-6 3.5z" fill="#16362f" /></svg
-          >StepLoupe
+          >StepLoupe</button>
         </h1>
         <span class="purpose"
           ><span data-i="purpose"></span><span data-i="compactPurpose"></span
@@ -84,6 +84,21 @@
         </nav>
       </div>
     </header>
+    <main id="welcome" hidden>
+      <div class="introLine">
+        <div class="introCopy">
+          <h2><span data-i="headLead"></span><strong data-i="headAction"></strong></h2>
+          <p data-i="homeCopy"></p>
+        </div>
+        <div class="introActions">
+          <button id="editSample" class="btn"><i data-icon="edit"></i><span data-i="editSample"></span></button>
+          <button id="importFirst" class="btn primary"><i data-icon="folder"></i><span data-i="importFirst"></span></button>
+        </div>
+      </div>
+      <section class="lesson" id="walkthrough" aria-live="polite" data-aria="liveTitle"></section>
+      <p id="demoLoading" role="status" data-i="demoLoading"></p>
+      <p id="dropNote"><i data-icon="shield"></i><span data-i="newFileHint"></span></p>
+    </main>
     <main class="wrapper" id="editor">
       <div id="smallTabs" class="switch" role="group" data-aria="workspace">
         <button id="showEdit" aria-pressed="true">
@@ -176,6 +191,7 @@
             <canvas id="previewCrop" width="420" height="228" aria-hidden="true"></canvas>
             <span class="goFull"><span data-i="seeResult"></span><i data-icon="next"></i></span>
           </button>
+          <p id="firstTouch" data-i="markAction"></p>
           <div class="sourcefoot">
             <div class="zoom">
               <i data-icon="zoom" aria-hidden="true"></i>
@@ -296,7 +312,50 @@
           </button>
         </section>
       </div>
-      <section class="output card" data-aria="preview">
+      <section class="output card" data-aria="outputs">
+        <div class="switch" id="outputTabs" role="group" data-aria="outputs">
+          <button id="guideMode" aria-pressed="true"><i data-icon="tap"></i><span data-i="lesson"></span></button>
+          <button id="videoMode" aria-pressed="false"><i data-icon="phone"></i><span data-i="movie"></span></button>
+        </div>
+        <div id="guideInspector">
+          <label class="guideField" for="guideName">
+            <span data-i="nameLesson"></span>
+            <input type="text" id="guideName" maxlength="60" autocomplete="off" data-ph="titlePh" />
+          </label>
+          <div class="answerCard">
+            <div class="inspectorHead">
+              <b id="readerNumber"></b>
+              <button class="subtle" id="changeShot" aria-haspopup="dialog">
+                <i data-icon="image"></i><span data-i="lessonFrame"></span>
+              </button>
+            </div>
+            <button id="editInstruction" data-hint="guideTextEdit">
+              <span id="liveInstruction"></span><i data-icon="edit"></i>
+            </button>
+            <div class="answerView">
+              <canvas id="answerImage" width="600" height="310" aria-hidden="true"></canvas>
+              <span id="answerEmpty"><i data-icon="rect"></i><span data-i="markAction"></span></span>
+            </div>
+            <div id="routeInfo">
+              <p id="clickResult"></p>
+              <button id="setOutcome" class="subtle" hidden></button>
+            </div>
+            <div id="pinLine" hidden>
+              <button id="backToShot" class="subtle"></button>
+              <button id="pinNow" class="subtle" data-i="exactFrame"></button>
+            </div>
+          </div>
+          <div class="guideField">
+            <div class="clueRow">
+              <label for="readerClue" data-i="clueTitle"></label>
+              <button id="mapMistakes" aria-haspopup="dialog"></button>
+            </div>
+            <input type="text" id="readerClue" maxlength="120" autocomplete="off" />
+          </div>
+          <button id="testStep" class="btn" aria-haspopup="dialog">
+            <i data-icon="pointer"></i><span data-i="testStep"></span>
+          </button>
+        </div>
         <div class="toolhead">
           <h2>
             <i data-icon="phone"></i><span data-i="preview"></span
@@ -410,6 +469,9 @@
     </script>
     <script id="selectionSample" type="application/octet-stream">
       /*SELECTION*/
+    </script>
+    <script id="rosterEn" type="application/octet-stream">
+      /*ROSTER*/
     </script>
     <script id="notices" type="text/plain">
       /*NOTICES*/

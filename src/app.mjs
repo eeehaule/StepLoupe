@@ -16,6 +16,7 @@ import {
 } from './ui.mjs';
 import {
   makeProject,
+  rosterProject,
   addCue,
   canAddCue,
   hasStepRoom,
@@ -41,6 +42,8 @@ import { createFilm, createStrip, paintCrop } from './strip.mjs';
 import { makeRenderer, maskLayer } from './render.mjs';
 import { inspect, fail } from './media.mjs';
 import { projectFiles, exportDialog, suggestSteps, expandPreview } from './panels.mjs';
+import { createInspector } from './inspector.mjs';
+import { exampleFile, createWelcome } from './welcome.mjs';
 import { previewLesson } from './lesson.mjs';
 import { findControls } from './controls.mjs';
 import { editPixels } from './precision.mjs';
@@ -79,7 +82,12 @@ const mobile = window.matchMedia('(max-width:900px)');
 function placeGuideEntry() {
   const guide = $('tryGuide');
   const parent = mobile.matches ? $('smallTabs') : document.querySelector('.steps');
-  if (guide.parentElement !== parent) parent.append(guide);
+  if (guide.parentElement !== parent) {
+    if (mobile.matches) parent.insertBefore(guide, $('showPreview'));
+    else parent.append(guide);
+  }
+  if (mobile.matches) $('monitor').after($('pinLine'));
+  else $('routeInfo').after($('pinLine'));
   const title = guide.querySelector('b');
   title.dataset.i = mobile.matches ? 'guideTab' : 'tryGuide';
   title.textContent = t(title.dataset.i);
@@ -150,25 +158,17 @@ function restore(redo = false) {
 
 function sampleCopy() {
   if (!isDemo) return null;
+  if (isDemo === 'roster') return t('rosterCopy');
   return t(file.name === 'Fieldprint-zh.mp4' ? 'demoCopyZh' : 'demoCopy');
 }
+function freshProject() {
+  return (isDemo === 'roster' ? rosterProject : makeProject)(meta, sampleCopy(), currentLanguage());
+}
 async function openExample(selection = false, entry = 1) {
-  const zh = currentLanguage() === 'zh';
-  const str = atob(
-    $(selection ? 'selectionSample' : zh ? 'sampleZh' : 'sample').textContent.trim()
-  );
-  const bytes = new Uint8Array(str.length);
-  for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i);
-  const sample = new File(
-    [bytes],
-    selection ? 'Selection.mp4' : zh ? 'Fieldprint-zh.mp4' : 'Fieldprint.mp4',
-    {
-      type: 'video/mp4',
-    }
-  );
-  await loadFile(sample, !selection);
+  const sample = exampleFile(selection);
+  await loadFile(sample, selection === 'roster' ? 'roster' : !selection);
   if (
-    !selection &&
+    selection !== true &&
     file === sample &&
     Number.isInteger(entry) &&
     entry > 1 &&
@@ -176,7 +176,8 @@ async function openExample(selection = false, entry = 1) {
   )
     jump(entry - 1);
   // Only analyze this embedded recording. A canceled replacement must keep the user's edits.
-  if (selection && file === sample && meta.canDecode && !$('panel').open) await suggestSteps(api());
+  if (selection === true && file === sample && meta.canDecode && !$('panel').open)
+    await suggestSteps(api());
 }
 function disposeVideo(video) {
   if (!video) return;
@@ -195,6 +196,7 @@ async function loadFile(source, demo = false) {
   if (dirty && !(await ask(t(isDemo ? 'discardDemo' : 'discardFile'), source.name))) return;
   loading = true;
   $('editor').inert = true;
+  $('importFirst').disabled = $('editSample').disabled = $('home').disabled = true;
   $('loading').hidden = false;
   $('startBlank').hidden = true;
   const next = document.createElement('video');
@@ -235,6 +237,7 @@ async function loadFile(source, demo = false) {
     details.width = next.videoWidth;
     details.height = next.videoHeight;
     details.duration = round(details.duration, 5);
+    welcome.leave();
     disposeVideo(media);
     $('holder').replaceChildren(next);
     media = next;
@@ -243,7 +246,7 @@ async function loadFile(source, demo = false) {
     strip.reset(file, meta);
     boxMode = choosingTime = false;
     isDemo = demo;
-    p = makeProject(meta, sampleCopy(), currentLanguage());
+    p = freshProject();
     savedState = JSON.stringify(p);
     film.reset(file, meta);
     selected = 0;
@@ -279,6 +282,7 @@ async function loadFile(source, demo = false) {
     showPreview(false);
     resizeStage();
     syncAll();
+    inspector.refresh(true);
     if (!demo && mobile.matches) window.scrollTo(0, 0);
     if (!meta.canDecode) warn('noDecode');
   } catch (err) {
@@ -287,6 +291,7 @@ async function loadFile(source, demo = false) {
   } finally {
     loading = false;
     $('editor').inert = false;
+    $('importFirst').disabled = $('editSample').disabled = $('home').disabled = false;
     $('loading').hidden = true;
     $('startBlank').hidden = !!p;
     if (!p) $('open').focus();
@@ -422,6 +427,7 @@ function draw() {
     render(media, project, time, opts);
     if (largeRenderer) largeRenderer(media, p, time, opts);
   }
+  inspector.refresh();
   drawSelection(time, interpolate, project);
   for (const id of ['seek', 'seekMobile', 'lightSeek']) if ($(id)) $(id).value = String(time);
   text('time', timecode(time, true));
@@ -801,6 +807,9 @@ function syncGuidance() {
   $('viewLabelsField').hidden = p.layout !== 'duo';
   $('viewLabels').value = p.viewLabels || '';
   $('monitor').classList.toggle('noZoom', compare || p.layout === 'overview');
+  const testMode = !p.cues[0].unframed && !choosingTime && !maskMode;
+  $('monitor').querySelector('.goFull span').textContent = t(testMode ? 'tryHere' : 'seeResult');
+  label($('monitor'), t(testMode ? 'testStep' : 'preview'));
 }
 function syncMasks() {
   syncGuidance();
@@ -1086,6 +1095,7 @@ function insertStep(frame) {
   jump(idx);
 }
 function keydown(e) {
+  if (welcome.visible()) return;
   if (e.key === 'Escape' && !$('panel').open && !e.isComposing && !e.defaultPrevented) {
     if (markerDrag) {
       cancelMarker();
@@ -1145,7 +1155,7 @@ function api() {
     file,
     meta,
     media,
-    sampleCopy,
+    freshProject,
     paintFilm: film.paint,
     now,
     seek,
@@ -1172,6 +1182,7 @@ function api() {
       showChange();
     },
     isDirty: () => dirty,
+    guideFirst: inspector.isGuide(),
     replace: (other) => {
       const before = clone();
       p = other;
@@ -1195,6 +1206,61 @@ function action(fn) {
     fn(api());
   };
 }
+const inspector = createInspector({
+  strip,
+  mobile,
+  draw,
+  pause,
+  finishInput,
+  startInput,
+  get: () => ({
+    project: p,
+    selected,
+    inserting: choosingTime,
+    masking: maskMode,
+    time: now(),
+    paused: !!media?.paused && !media.seeking && !surface.active,
+  }),
+  setStill: (range) => {
+    if (!canEdit() || !media.paused || media.seeking) return;
+    const time = round(now(), 5);
+    if (time < range.from || time >= range.to || range.index !== selected) return;
+    modify(() => {
+      if (time === range.from) delete p.cues[selected].still;
+      else p.cues[selected].still = time;
+    }, true);
+    toast(t('frameSet'));
+  },
+  returnToShot: (time) => seek(time),
+  result: action((app) => previewLesson(app, 'result', 'step', true)),
+  frame: action((app) => previewLesson(app, selected, 'step', true)),
+  test: action((app) => previewLesson(app, selected, 'practice')),
+  mistakes: action((app) => previewLesson(app, selected, 'practice', 'mistakes')),
+  trim: action(exportDialog),
+});
+// An edited example is still the author's project after saving. Only
+// untouched examples may follow the exercise they visit on the home page.
+const resumeProject = () =>
+  !!p && (!isDemo || dirty || edits.undoStack.length > 0 || edits.redoStack.length > 0);
+const welcome = createWelcome({
+  pause: () => {
+    finishInput();
+    pause();
+    if (choosingTime) cancelInsertion();
+  },
+  resume: resumeProject,
+  edit: (step, roster) => {
+    const zhFile = ['Fieldprint-zh.mp4', 'Selection.mp4'].includes(file?.name);
+    const sameDemo = (isDemo === 'roster') === roster && zhFile === (currentLanguage() === 'zh');
+    if (!p || (!resumeProject() && !sameDemo)) {
+      openExample(roster ? 'roster' : false, step + 1);
+    } else {
+      resizeStage();
+      if (!resumeProject() && p.cues[step]) jump(step, true);
+      else revealStep(selected);
+    }
+  },
+});
 function start() {
   for (const e of bySel('[data-icon]')) e.innerHTML = icon(e.dataset.icon);
   applyStrings();
@@ -1215,6 +1281,7 @@ function start() {
     const oldLanguage = currentLanguage();
     toggleLanguage();
     applyStrings();
+    if (welcome.visible()) welcome.show(false);
     if (p && isDemo) {
       const updated = sampleCopy();
       // Language changes aren't edits. Keep the sample's undo/redo history
@@ -1224,7 +1291,13 @@ function start() {
         if (project.title === old[0]) project.title = updated[0];
         for (const c of project.cues) {
           const i = old.indexOf(c.text);
-          if (i > 0) c.text = updated[i];
+          if (i > 0 && i < 4) c.text = updated[i];
+          const note = old.indexOf(c.clue);
+          if (note >= 4) c.clue = updated[note];
+          for (const area of c.mistakes || []) {
+            const slot = old.indexOf(area.text);
+            if (slot >= 7) area.text = updated[slot];
+          }
         }
         return project;
       }
@@ -1320,6 +1393,10 @@ function start() {
     if (canEdit()) setTool(boxMode ? 'move' : 'draw');
   });
   on('monitor', () => {
+    if (p && !p.cues[0].unframed && !choosingTime && !maskMode) {
+      action((app) => previewLesson(app, selected, 'practice'))();
+      return;
+    }
     showPreview(true);
     $('showPreview').focus({ preventScroll: true });
     $('smallTabs').scrollIntoView({ block: 'nearest' });
@@ -1471,6 +1548,10 @@ function start() {
   });
   placeGuideEntry();
   const options = new URLSearchParams(location.search);
-  openExample(options.get('example') === 'selection', Number(options.get('step')));
+  if (welcome.wantsSample()) welcome.show(false);
+  else {
+    const name = options.get('example');
+    openExample(name === 'roster' ? name : name === 'selection', Number(options.get('step')));
+  }
 }
 start();

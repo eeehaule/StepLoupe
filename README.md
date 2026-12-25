@@ -1,28 +1,32 @@
 # StepLoupe
 
-**Turn a screen recording into a guide people can click through.** Frame the button and describe the action. Your reader clicks the highlighted part of a screenshot to see what happens next. The same steps make a vertical video.
+**Turn a screen recording into hands-on practice.** Readers follow the highlights, then try the same steps on their own. A wrong click explains what went wrong. A correct click takes them to the next screenshot. Share one HTML file that works offline, even with JavaScript disabled.
 
-[**Make a sunset poster in three clicks**](https://eeehaule.github.io/StepLoupe/guide/en.html) · [Reframe step 2](https://eeehaule.github.io/StepLoupe/?lang=en&step=2) · [Download the offline editor](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
+[**Try the signup exercise**](https://eeehaule.github.io/StepLoupe/guide/practice-en.html) · [Make a sunset poster](https://eeehaule.github.io/StepLoupe/guide/en.html) · [Bring your own recording](https://eeehaule.github.io/StepLoupe/?lang=en) · [Download the offline editor](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
 
-[![A clickable walkthrough on the left and a vertical video on the right, both made from the same three steps](assets/preview.gif)](https://eeehaule.github.io/StepLoupe/guide/en.html)
+You have 128 signups. Export just the 18 that are still pending. Try **Select all** first, then the disabled **Export** button. Notice how each choice gives you a different hint.
 
-Both came from [one 9.5-second recording](assets/fieldprint.mp4). Click the image to try the guide, or [download the guide itself](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-en.html). It’s a single HTML file that works offline, even with JavaScript off.
+[![Two common mistakes in the signup exercise, hints and a successful retry](assets/preview.gif)](https://eeehaule.github.io/StepLoupe/guide/practice-en.html)
 
-## Try editing a step
+Use it to onboard a teammate, teach a customer a setting or answer a recurring support question. You can export a vertical video for people who want to watch. For people who want to try, send the [offline exercise](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-practice-en.html). Clicks only change screenshots. They leave real accounts and records untouched. There is no scoring or tracking.
 
-1. [Open step 2, the Stamp switch](https://eeehaule.github.io/StepLoupe/?lang=en&step=2). Drag the top and bottom edges to frame the whole settings panel. Choose **Draw box** to start inside that area and draw around just the switch. Choose **Adjust** to magnify a small target, drag individual edges or enter exact pixels.
-2. Choose **Interactive guide**, then click Sunset to reach step 2. The pencil edits the step and its video caption together. Already seeing the switch turned on? **Change frame** lets you pick an earlier screenshot without moving the cut.
-3. Choose **Download HTML** to share the guide. For a video, return to **Export**, trim the range and choose **Create video**. The top shows where to look, the bottom shows the controls close up.
+## Write a hint for a common mistake
 
-[![Drag two edges to frame the settings panel, redraw a narrow box and try the guide.](assets/editor.gif)](https://eeehaule.github.io/StepLoupe/?lang=en&step=2)
+[Click through the whole process](https://eeehaule.github.io/StepLoupe/guide/create-en.html). This nine-step lesson was made in StepLoupe. [Download its recording and editable project](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip) to see how it works.
 
-[Desktop demo · 15 s](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures-en.mp4) · [Simulated touch gestures · Chinese UI](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4)
+1. [Open step 2 of the poster guide](https://eeehaule.github.io/StepLoupe/?lang=en&step=2). The yellow box around **Stamp** marks the right answer. Pull an edge to resize it or draw a new box anywhere in free selection mode.
+2. Select **Practice this step**, then deliberately click **Save PNG**. Choose **Add a hint here** and type “Turn on Stamp before saving.” On a phone, open the guide preview, reach step 2 and select **Try yourself**.
+3. Choose **Download HTML**. Open the file, return to step 2 in **Try yourself** and click Save again. To start readers directly in practice mode, choose **Try yourself** in the **Opens in** menu before downloading.
+
+[![Adjust the box, add feedback to a specific wrong choice and export a guide](assets/editor.gif)](https://eeehaule.github.io/StepLoupe/?lang=en&step=2)
+
+[Desktop demo · 39 s](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures-en.mp4) · [Simulated touch · 31 s, Chinese UI](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4) · [Original recording](assets/fieldprint.mp4) · [Download the poster guide](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-en.html)
 
 ## Bring your own recording
 
-Choose **Open my video**, pause at the first action and click the button or drag to frame it. The guide keeps that screenshot while the video starts at zero. Select **Add step 2**, pick another moment on the timeline and click the next target. For longer sequences, try **Find steps** and review the suggested times and boxes.
+[Open StepLoupe](https://eeehaule.github.io/StepLoupe/?lang=en) and choose **Use my recording**. Pause just before the first action. Click a control or drag to frame it, then write a short instruction. The guide keeps that screenshot while the video starts at zero. Choose **Add step 2**, pick another moment and click the next target. For longer sequences, try **Find steps**.
 
-The editor runs locally in your browser. No account, upload, watermark or pointer log required.
+Choose **Preview guide** and check the result. If a switch is already on, use **Change frame** to pick an earlier screenshot without moving the video cut. Recordings stay in your browser. No cursor log, account or watermark.
 
 ### What if the cursor is missing?
 
@@ -46,7 +50,8 @@ A full desktop window shrunk to a phone can make labels tiny. A tight crop can h
 
 | Task | Controls |
 | --- | --- |
-| Publish a guide | Choose a screenshot for each step and an optional result image. Readers can click a target or a close-up, jump from the index or print all steps. |
+| Give feedback | Add a default hint and up to three hints for specific mistakes per step. The right answer takes priority. |
+| Share a guide | Choose a screenshot per step and an optional result image. Readers can follow along or practice, zoom in, jump from the index or print all steps. |
 | Find likely moments | **Find steps** looks for small visual changes and pauses. Review, reposition or skip shots before applying them. |
 | Refine the motion | Click a thumbnail to see the screenshot, or a timeline number to see the cut. Drag the number or type a start time. Each step has its own zoom. Turn off **Smooth transitions** for hard cuts. |
 | Cover a fixed area | **Hide info** applies opaque rectangles to both views for the entire clip. Check moving content and audio separately. |
@@ -57,7 +62,7 @@ A full desktop window shrunk to a phone can make labels tiny. A tight crop can h
 
 - **Codecs.** Start with H.264 MP4 or VP9 WebM. Playback alone does not guarantee the device can re-encode a file. For supported files you can keep the primary audio track or disable it. Preview mute is independent of the export setting.
 - **Timing.** Suggestions are based on pixels, with no cloud model or click log. Scrolling, animations, missing cursors and static dialogs may lead to mistakes. If Smart pick finds no control, it moves the box to the click. All suggestions are editable. The first step always begins at zero.
-- **Privacy.** The guide includes full screenshots and close-ups without the original video or audio. Check outside the box before sharing. A mask stays in the same source position. It does not follow moving text, redact audio or remove information from the original recording. Edits and captions can contain sensitive text. Review the final file before sharing it.
+- **Privacy.** The guide includes full screenshots and close-ups without the original video or audio. Check outside the box before sharing. A mask stays in the same source position. It does not follow moving text, redact audio or remove information from the original recording. Hints, edits and captions can contain sensitive text. Review the final file before sharing it.
 - **Memory.** The output is assembled in browser memory. Export shorter sections on constrained devices. Save edits before closing or reloading the tab. Reopen the original recording first, then load the JSON.
 
 ### Keyboard
@@ -74,7 +79,7 @@ npm run build
 npm test
 ```
 
-Open `docs/index.html` directly. The build includes both recordings, encoder integration and licenses. To run browser and media tests or regenerate the poster sample, see [Contributing](CONTRIBUTING.md).
+Open `docs/index.html` directly. The build includes the localized recordings, encoder integration and licenses. To run browser and media tests or regenerate the poster sample, see [Contributing](CONTRIBUTING.md).
 
 ## Feedback and collaboration
 

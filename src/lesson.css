@@ -1,14 +1,16 @@
-/* Shared by the editor's preview and the standalone, script-free guide. */
+/* Shared by the editor, the live sample, and the script-free HTML file. */
 .lesson,
 .lesson * {
   box-sizing: border-box;
 }
 .lesson {
-  --forest: #074f45;
-  --sun: #ffc241;
-  --quiet: #4c6061;
+  --forest: #075349;
+  --ink: #112e32;
+  --sun: #ffbd36;
+  --line: #d7e3df;
+  --quiet: #4a6465;
   container: lesson / inline-size;
-  color: #142f30;
+  color: var(--ink);
   font:
     16px/1.5 system-ui,
     -apple-system,
@@ -16,8 +18,8 @@
     'PingFang SC',
     'Microsoft YaHei',
     sans-serif;
-  margin: auto;
-  max-width: 1180px;
+  margin: 0 auto;
+  max-width: 1216px;
 }
 .lesson a {
   text-decoration: none;
@@ -26,133 +28,227 @@
 }
 .lesson a:focus-visible {
   outline: 3px solid #1558bf;
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 .lesson .lessonPage {
-  background: #fff;
-  padding: clamp(16px, 2.7cqw, 32px);
-  border: 1px solid #d2dfdd;
-  border-radius: 18px;
+  position: relative;
   display: none;
-  gap: clamp(13px, 1.8cqw, 23px);
-  scroll-margin: 22px;
-  box-shadow: 0 12px 48px #1936370b;
+  gap: clamp(14px, 1.65cqw, 24px);
+  padding: clamp(17px, 2.4cqw, 29px);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  scroll-margin: 16px;
+  outline: none;
+  box-shadow:
+    0 10px 38px #133e3410,
+    0 2px 4px #0a382b05;
+}
+.lesson .readerAnchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  scroll-margin: 16px;
+  pointer-events: none;
   outline: none;
 }
 .lesson .lessonPage:target,
-.lesson:not(:has(.lessonPage:target)) .lessonPage:first-child {
+.lesson .lessonPage:has(> .readerAnchor:target),
+.lesson:not(:has(:target)) .lessonPage:first-child {
   display: grid;
 }
+
+/* Each state points to a marker in its own page. A practice run has no
+   'next' button and a wrong click cannot reveal or advance the answer. */
+.lesson
+  .lessonPage:not(
+    :has(> .training:is(:target, [data-current])),
+    .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+  )
+  :is(.trialOnly, .practiceHit),
+.lesson
+  .lessonPage:is(
+    :has(> .training:is(:target, [data-current])),
+    .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+  )
+  :is(.guidedOnly, .lessonSpot),
+.lesson
+  .lessonPage:is(
+    :has(> .training:is(:target, [data-current])),
+    .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+  ):not(:has(> .revealed:is(:target, [data-current])))
+  :is(.lessonZoom:not(.noCaption), .zoomAction, .hideHint),
+.lesson .lessonPage:not(:has(> .mistake:is(:target, [data-current]))) .wrongTip,
+.lesson .lessonPage:not(:has(> .revealed:is(:target, [data-current]))) .hintTip,
+.lesson .lessonPage:has(> .revealed:is(:target, [data-current])) .getHint,
+.lesson .lessonPage:has(> :is(.mistake, .revealed):is(:target, [data-current])) .normalTip {
+  display: none;
+}
+
 .lesson .lessonHead,
-.lesson .lessonNav {
+.lesson .lessonNav,
+.lesson .lessonModes {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: clamp(12px, 1.8cqw, 24px);
 }
 .lesson .lessonHead {
   flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.lesson .lessonIndexLink {
-  font-size: 14px;
-  color: var(--forest);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  padding-block: 5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.lesson .lessonIndexLink:hover {
-  color: #0a6f5f;
-}
-.lesson .lessonItems {
-  display: grid;
-  gap: 8px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.lesson .lessonItem {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 14px;
-  align-items: center;
-  padding: 12px;
-  border: 1px solid #cfdfda;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
-.lesson .lessonNumber {
-  font-weight: 750;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: var(--forest);
-}
-.lesson .lessonItem:hover {
-  background: #e6f5f0;
-  border-color: #116354;
-}
-.lesson .lessonList {
-  padding-inline: clamp(12px, 7cqw, 136px);
+  row-gap: 10px;
 }
 .lesson .lessonTitle {
-  font-weight: 620;
-  color: var(--quiet);
-  font-size: 15px;
-  overflow-wrap: anywhere;
   flex: 1;
   min-width: 0;
+  color: var(--ink);
+  font-weight: 680;
+  font-size: 17px;
+  overflow-wrap: anywhere;
 }
-.lesson .lessonCount {
+.lesson .lessonModes {
+  gap: 3px;
+  padding: 3px;
+  background: #eaf1ef;
+  border-radius: 11px;
+  width: max-content;
+  max-width: 100%;
+}
+.lesson .lessonModes a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 7px 15px;
+  min-height: 37px;
+  color: var(--quiet);
+  font-weight: 620;
   font-size: 14px;
+  border-radius: 8px;
+}
+.lesson .lessonModes a:hover {
   color: var(--forest);
-  font-weight: 700;
+  background: #d8e9e4;
+}
+.lesson .lessonModes a::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 1.7px dashed currentColor;
+  border-radius: 4px;
+}
+.lesson .lessonModes .followStart::before {
+  border-style: solid;
+  border-color: #926100;
+  background: var(--sun);
+}
+.lesson
+  .lessonPage:not(
+    :has(> .training:is(:target, [data-current])),
+    .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+  )
+  .followStart,
+.lesson
+  .lessonPage:is(
+    :has(> .training:is(:target, [data-current])),
+    .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+  )
+  .practiceStart {
+  color: #fff;
+  background: var(--forest);
+  box-shadow: 0 1px 3px #18383230;
+}
+.lesson
+  .lessonPage:not(
+    :has(> .training:is(:target, [data-current])),
+    .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+  )
+  .followStart::before {
+  border-color: var(--sun);
+}
+.lesson :is(.lessonIndexLink, .practiceIndexLink) {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--forest);
+  font-weight: 630;
+  font-size: 14px;
+  padding: 7px 2px;
   white-space: nowrap;
+}
+.lesson :is(.lessonIndexLink, .practiceIndexLink)::before {
+  content: '';
+  width: 16px;
+  height: 12px;
+  background: linear-gradient(currentColor 0 2px, transparent 2px 5px) left top / 100% 5px;
+}
+.lesson :is(.lessonIndexLink, .practiceIndexLink, .lessonPrev, .restart, .skipLink):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .lesson .lessonDeck {
   display: grid;
-  gap: 8px;
+  gap: clamp(10px, 1.5cqw, 18px);
 }
 .lesson .lessonProgress {
-  width: 100%;
-  height: 5px;
-  background: #e1ebe8;
-  border-radius: 9px;
+  height: 4px;
+  background: #e3ece9;
+  border-radius: 4px;
   overflow: hidden;
 }
 .lesson .lessonProgress i {
   display: block;
   height: 100%;
-  background: #10836f;
-  border-radius: inherit;
+  background: #128670;
+  border-radius: 4px;
 }
 .lesson .lessonBody {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(202px, 1fr);
-  gap: clamp(18px, 3cqw, 40px);
+  grid-template-columns: minmax(0, 2.42fr) minmax(206px, 1fr);
+  gap: clamp(18px, 3cqw, 44px);
   align-items: center;
 }
 .lesson .lessonAside {
   display: grid;
-  gap: 17px;
+  align-content: center;
+  gap: 13px;
   min-width: 0;
+  padding-right: 1cqw;
 }
 .lesson .lessonPrompt {
+  display: block;
   margin: 0;
-  font-size: clamp(19px, 2.55cqw, 29px);
-  font-weight: 700;
-  line-height: 1.4;
+  font-size: clamp(21px, 2.56cqw, 31px);
+  font-weight: 720;
+  line-height: 1.32;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
-  text-wrap: balance;
-  display: block;
+  text-wrap: pretty;
+}
+.lesson .lessonCount {
+  font-size: 14px;
+  font-weight: 680;
+  white-space: nowrap;
+  color: #086857;
+  font-variant-numeric: tabular-nums;
+}
+.lesson .mapViewport {
+  min-width: 0;
+}
+.lesson .magnify,
+.lesson .panNote,
+.lesson .magnify[open] .zoomInText,
+.lesson .magnify:not([open]) .zoomOutText {
+  display: none;
 }
 .lesson .lessonMap {
   width: min(100%, var(--viewWidth));
   margin: auto;
   position: relative;
-  border-radius: 9px;
-  box-shadow: 0 0 0 1px #10272e25;
+  border-radius: 11px;
+  outline: 1px solid #10272e25;
   isolation: isolate;
   overflow: hidden;
   line-height: 0;
@@ -162,97 +258,216 @@
   height: auto;
   display: block;
 }
-.lesson .lessonSpot {
+.lesson .lessonOutside {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.lesson .lessonMap a {
+  -webkit-tap-highlight-color: transparent;
+}
+.lesson .misTarget {
+  position: absolute;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.lesson .specificClue,
+.lesson .lessonPage:has(> .targeted:is(:target, [data-current])) .defaultClue {
+  display: none;
+}
+.lesson .lessonPage:has(> .choice1:is(:target, [data-current])) .specificClue.reply1,
+.lesson .lessonPage:has(> .choice2:is(:target, [data-current])) .specificClue.reply2,
+.lesson .lessonPage:has(> .choice3:is(:target, [data-current])) .specificClue.reply3 {
+  display: inline;
+}
+.lesson .lessonPage:has(> .choice1:is(:target, [data-current])) .misTarget.reply1,
+.lesson .lessonPage:has(> .choice2:is(:target, [data-current])) .misTarget.reply2,
+.lesson .lessonPage:has(> .choice3:is(:target, [data-current])) .misTarget.reply3 {
+  outline: 2px dashed #ac4424;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 1px white;
+  background: #f699451c;
+}
+.lesson .lessonPage:has(> .mistake:is(:target, [data-current])) .lessonOutside:active {
+  box-shadow: inset 0 0 0 3px #e2a33c;
+}
+.lesson :is(.lessonSpot, .practiceHit) {
   z-index: 1;
   position: absolute;
   display: block;
+  border-radius: 5px;
+}
+.lesson .lessonSpot,
+.lesson .lessonPage:has(> .revealed:is(:target, [data-current])) .practiceHit,
+.lesson .practiceHit:focus-visible {
   box-shadow:
     inset 0 0 0 1px var(--sun),
     0 0 0 3px var(--sun),
-    0 0 0 5px #332404bd,
-    0 0 0 200vmax #0717204a;
-  border-radius: 3px;
-  transition: box-shadow 0.17s;
+    0 0 0 5px #352504c7,
+    0 0 0 200vmax #07252e35;
 }
-.lesson .lessonSpot:hover,
-.lesson .lessonSpot:focus-visible {
+.lesson .lessonSpot:is(:hover, :focus-visible) {
   box-shadow:
     0 0 0 4px var(--sun),
     0 0 0 7px #173733,
-    0 0 0 200vmax #07292a2b;
+    0 0 0 200vmax #06211c18;
 }
-.lesson .lessonSpot:after {
+.lesson :is(.lessonSpot, .practiceHit)::after {
   content: '';
   display: block;
-  width: max(100%, 38px);
-  height: max(100%, 38px);
+  width: max(100%, 32px);
+  height: max(100%, 32px);
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   position: absolute;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .lesson .lessonSpot::before,
+  .lesson .lessonPage:has(> .revealed:is(:target, [data-current])) .practiceHit::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 3px solid #ffbf3c;
+    border-radius: 7px;
+    animation: spotlight 1.25s ease-out 2 both;
+    pointer-events: none;
+  }
+  @keyframes spotlight {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      inset: -20px;
+      border-radius: 16px;
+    }
+  }
+}
+.lesson .guideTip,
+.lesson .trialMessage,
+.lesson .recap {
+  color: var(--quiet);
+  font-size: clamp(14px, 1.46cqw, 16px);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.lesson .wrongTip {
+  display: grid;
+  gap: 3px;
+  color: #724204;
+  background: #fff3d5;
+  padding: 10px 13px;
+  border-radius: 9px;
+}
+.lesson .wrongTip b {
+  font-size: 14px;
+}
+.lesson .trialActions {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  justify-items: start;
+}
+.lesson .hintAction {
+  background: #e5f4ee;
+  color: var(--forest);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
+  padding: 10px 17px;
+  border-radius: 10px;
+}
+.lesson .hintAction::before {
+  content: '';
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  border: 2px solid currentColor;
+}
+.lesson .hintAction:hover {
+  background: #d1e9e0;
+}
 .lesson .lessonDetail {
   display: grid;
   align-items: center;
   justify-items: center;
-  gap: 9px;
-  background: #0f2d32;
-  padding: 13px;
-  border-radius: 12px;
+  gap: 12px;
+  position: relative;
+  border: 1px solid #caded7;
+  border-radius: 13px;
+  background: #f2f7f5;
+  padding: 14px;
   text-align: center;
-  color: #fff;
 }
-.lesson .lessonDetail:hover {
-  background: #09453e;
+.lesson .lessonDetail:has(.zoomAction:hover) {
+  border-color: var(--forest);
+  background: #e9f5ef;
 }
 .lesson .lessonDetail img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(242px, 31svh);
+  max-height: min(175px, 23svh);
   object-fit: contain;
 }
-.lesson .lessonDetail span {
+.lesson .lessonDetail a {
+  color: var(--forest);
+  font-weight: 620;
   font-size: 14px;
-  line-height: 1.55;
-  color: #fff;
-  display: block;
-  white-space: normal;
   text-wrap: balance;
+}
+.lesson .lessonDetail a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
 }
 .lesson .lessonNav {
   justify-content: space-between;
-  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lesson :is(.lessonPrev, .restart, .skipLink) {
+  padding: 5px 1px;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--quiet);
 }
 .lesson .lessonBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 18px;
-  min-height: 42px;
-  border-radius: 9px;
+  gap: 10px;
+  padding: 11px 18px;
+  min-height: 44px;
+  border-radius: 10px;
   background: var(--forest);
   font-size: 15px;
   font-weight: 650;
-  color: white;
-  text-align: center;
-  white-space: normal;
+  color: #fff;
 }
 .lesson .lessonBtn:hover {
-  background: #066758;
-}
-.lesson .lessonPrev {
-  background: white;
-  color: #274a47;
-  border: 1px solid #bccfcb;
-}
-.lesson .lessonPrev:hover {
-  background: #ecf4f3;
+  background: #08695e;
 }
 .lesson .lessonDone {
-  text-align: center;
   justify-items: center;
-  gap: 13px;
+  align-items: center;
+}
+.lesson .lessonDone:has(.outcome) {
+  grid-template-columns: minmax(0, 1.8fr) minmax(240px, 1fr);
+  gap: 4cqw;
+}
+.lesson .outcomeCopy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 17px;
+  min-width: 0;
 }
 .lesson .outcomeHead {
   display: flex;
@@ -261,131 +476,369 @@
   max-width: 100%;
 }
 .lesson .outcome {
+  width: 100%;
   max-width: 100%;
-  max-height: clamp(150px, 46svh, 520px);
+  max-height: min(53svh, 530px);
   object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px #10272e21;
-}
-.lesson .lessonDone .lessonNav {
-  justify-content: center;
-  flex-wrap: wrap;
+  border-radius: 10px;
 }
 .lesson .lessonTick {
   display: grid;
   place-items: center;
   background: var(--forest);
   color: var(--sun);
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  font-size: 22px;
+  font-size: 21px;
   flex: none;
 }
-@container lesson (max-width:660px) {
+.lesson .lessonDone .lessonTitle {
+  color: var(--quiet);
+}
+.lesson .lessonDone .lessonNav {
+  gap: 20px;
+}
+.lesson .lessonList {
+  padding-inline: clamp(18px, 6cqw, 120px);
+}
+.lesson .lessonItems {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.lesson :is(.lessonItem, .practiceItem) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.lesson .lessonNumber {
+  font-weight: 750;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--forest);
+}
+.lesson :is(.lessonItem, .practiceItem):hover {
+  background: #e6f5f0;
+  border-color: #116354;
+}
+
+@container lesson (max-width:695px) {
   .lesson .lessonPage {
     padding: 14px;
-    gap: 14px;
-    border-radius: 14px;
-  }
-  .lesson .lessonBody {
-    grid-template-columns: 100%;
     gap: 13px;
+    border-radius: 15px;
+  }
+  .lesson .lessonBody,
+  .lesson .lessonDone:has(.outcome) {
+    grid-template-columns: 100%;
+    gap: 11px;
   }
   .lesson .lessonAside {
     display: contents;
   }
+  .lesson .mapViewport {
+    grid-row: 3;
+  }
   .lesson .lessonMap {
-    grid-row: 2;
     width: min(100%, var(--phoneWidth));
   }
+  .lesson .lessonCount {
+    scroll-margin-top: 16px;
+  }
+  .lesson .magnify {
+    display: block;
+    font-size: 13px;
+  }
+  .lesson .magnify summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    min-height: 32px;
+    padding-inline: 7px;
+    border-radius: 7px;
+    color: var(--forest);
+    background: #edf5f2;
+  }
+  .lesson .magnify summary:focus-visible {
+    outline: 3px solid #1558bf;
+  }
+  .lesson .magnify summary::-webkit-details-marker {
+    display: none;
+  }
+  .lesson .magnify summary::before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    background:
+      linear-gradient(currentColor 0 0) center/100% 2px no-repeat,
+      linear-gradient(currentColor 0 0) center/2px 100% no-repeat;
+  }
+  .lesson .magnify[open] summary::before {
+    background-size:
+      100% 2px,
+      0 0;
+  }
+  .lesson .lessonBody:has(.magnify[open]) .mapViewport {
+    overflow: auto;
+    max-height: clamp(200px, min(52svh, 100svh - 320px), 540px);
+    border-radius: 9px;
+    outline: 1px solid var(--line);
+  }
+  .lesson .lessonBody:has(.magnify[open]) .panNote {
+    display: block;
+    grid-row: 4;
+    font-size: 12px;
+    margin-top: -4px;
+    color: var(--quiet);
+  }
+  .lesson .lessonBody:has(.magnify[open]) .lessonMap {
+    width: max(100%, min(225cqw, var(--expandedWidth)));
+    max-width: none !important;
+  }
+  .lesson .lessonAside .lessonCount {
+    display: flex;
+    grid-row: 1;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
   .lesson .lessonPrompt {
-    font-size: 19px;
+    font-size: clamp(18px, 4.7cqw, 22px);
   }
   .lesson .lessonAside .lessonPrompt {
-    grid-row: 1;
+    grid-row: 2;
+    margin-top: -6px;
   }
-  .lesson .lessonDone .lessonNav {
-    gap: 8px;
+  .lesson .lessonModes a {
+    font-size: 13px;
+    min-height: 33px;
+    padding: 5px 11px;
+    gap: 7px;
   }
-  .lesson .lessonTick {
-    width: 31px;
-    height: 31px;
-    font-size: 19px;
+  .lesson .lessonHead {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+  }
+  .lesson .lessonHead .lessonModes {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: stretch;
+    width: 100%;
+  }
+  .lesson .lessonHead .lessonModes a {
+    flex: 1;
+  }
+  .lesson .lessonTitle {
+    font-size: 15px;
+  }
+  .lesson :is(.lessonIndexLink, .practiceIndexLink) {
+    font-size: 13px;
+    padding-block: 4px;
   }
   .lesson .lessonDetail {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 14px;
     padding: 10px;
   }
   .lesson .lessonDetail img {
-    max-height: 140px;
+    max-height: 110px;
   }
-  .lesson .lessonDetail span {
-    font-size: 13px;
-    text-align: left;
-  }
-  .lesson .lessonHead {
-    column-gap: 10px;
-  }
-  .lesson .lessonTitle {
+  .lesson .lessonDetail a {
     font-size: 13px;
   }
-  .lesson .lessonIndexLink {
-    font-size: 12px;
+  .lesson .trialActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
   }
-  .lesson .lessonCount {
-    font-size: 12px;
+  .lesson .hintAction {
+    flex: none;
+    font-size: 13px;
+    padding: 9px 12px;
   }
-  .lesson .lessonBtn {
+  .lesson .hintAction::before {
+    display: none;
+  }
+  .lesson .wrongTip {
+    padding: 7px 10px;
+  }
+  .lesson .trialMessage,
+  .lesson .guideTip {
     font-size: 14px;
-    padding-inline: 14px;
+  }
+  .lesson .lessonTick {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+  }
+  .lesson .outcomeCopy {
+    gap: 10px;
+    justify-items: center;
+    text-align: center;
+  }
+  .lesson .outcome {
+    max-height: min(34svh, 330px);
+  }
+  .lesson .lessonDone .lessonNav {
+    gap: 12px;
+    justify-content: center;
+  }
+  .lesson .lessonNav a {
+    font-size: 13px;
   }
 }
-@container lesson (max-width:335px) {
+@container lesson (max-width:337px) {
+  .lesson .lessonPage {
+    padding: 11px;
+    gap: 11px;
+  }
   .lesson .lessonHead {
     column-gap: 8px;
   }
-  .lesson .lessonPage {
-    padding: 11px;
-    gap: 12px;
+  .lesson .lessonTitle {
+    font-size: 14px;
+  }
+  .lesson .lessonModes a {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .lesson .lessonModes a::before {
+    width: 9px;
+    height: 9px;
   }
   .lesson .lessonDetail {
-    gap: 9px;
+    gap: 7px;
     padding: 8px;
   }
-  .lesson .lessonDetail span {
+  .lesson .lessonDetail img {
+    max-height: 82px;
+  }
+  .lesson .lessonDetail a {
     font-size: 12px;
   }
-  .lesson .lessonBtn {
-    padding-inline: 11px;
+  .lesson .lessonNav a {
+    font-size: 12px;
+  }
+  .lesson .hintAction {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+.lesson .lessonMap .mapAlert {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.35;
+  padding: 7px 11px;
+  border: 1px solid #efc26c;
+  box-shadow: 0 2px 7px #141f2a25;
+  z-index: 2;
+}
+.lesson .lessonPage:has(> .targeted:is(:target, [data-current])) .mapAlert {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson .lessonMap .mapAlert {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lesson .mapAlert {
+    animation: readerFeedback 2s ease-out forwards;
+  }
+  @keyframes readerFeedback {
+    0%,
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+@container lesson (max-width:695px) {
+  .lesson .lessonMap {
+    max-width: calc(var(--capture-ratio) * clamp(220px, 43svh, 324px));
+  }
+  .lesson .noCaption .lessonDetail:not(:has(a:hover)) img {
+    margin: auto;
+  }
+  .lesson
+    .lessonPage:is(
+      :has(> .training:is(:target, [data-current])),
+      .exerciseFirst:not(:target, :has(> .readerAnchor:target))
+    ):not(:has(> .revealed:is(:target, [data-current])))
+    .noCaption
+    .lessonDetail {
+    grid-template-columns: 100%;
+  }
+  .lesson .noCaption .lessonDetail img {
+    max-height: 98px;
   }
 }
 @media print {
   .lesson .lessonPage {
-    display: grid;
+    display: grid !important;
     box-shadow: none;
     break-inside: avoid;
-    page-break-inside: avoid;
-    margin: 0 auto 6mm;
+    margin: 0 auto 5mm;
   }
-  .lesson .lessonNav,
-  .lesson .lessonDetail span,
-  .lesson .lessonDone:target,
-  .lesson .lessonDone,
-  .lesson .lessonList:target,
-  .lesson .lessonList,
-  .lesson .lessonIndexLink {
+  .lesson
+    .lessonPage
+    :is(
+      .magnify,
+      .panNote,
+      .lessonNav,
+      .lessonModes,
+      .lessonProgress,
+      .mapAlert,
+      .trialOnly,
+      .guideTip,
+      .lessonOutside,
+      .zoomAction,
+      .lessonIndexLink,
+      .practiceIndexLink
+    ),
+  .lesson .lessonPage.lessonDone,
+  .lesson .lessonPage.lessonList {
+    display: none !important;
+  }
+  .lesson .lessonBody:has(.magnify[open]) .mapViewport {
+    max-height: none;
+    overflow: visible;
+  }
+  .lesson .lessonBody:has(.magnify[open]) .lessonMap {
+    width: min(100%, var(--viewWidth));
+  }
+  .lesson .lessonPage .lessonSpot {
+    display: block !important;
+    outline: 3px solid #b56300;
+  }
+  .lesson .lessonPage .lessonSpot::before {
     display: none;
   }
-  .lesson .lessonSpot {
-    outline: 3px solid #c06400;
-  }
-  .lesson .lessonProgress {
-    display: none;
+  .lesson .lessonPage .lessonZoom,
+  .lesson .lessonPrompt .guidedOnly {
+    display: block !important;
   }
   .lesson .lessonDetail {
     padding: 0;
+    border: none;
     display: block;
   }
 }

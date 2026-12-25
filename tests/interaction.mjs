@@ -24,7 +24,7 @@ async function editor(width, height, touch = false) {
   page.on('request', (r) => {
     if (/^https?:/.test(r.url())) requests.push(r.url());
   });
-  await page.goto(base + '?lang=zh');
+  await page.goto(base + '?edit=video&lang=zh');
   await page.waitForFunction(() => document.querySelectorAll('.cueImage[data-ready]').length === 3);
   await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
   return page;
@@ -436,6 +436,9 @@ try {
   samePosition(await area(phone), framed);
   pass('two-finger zoom, pointer cancellation and one-tap undo');
   await tap('#monitor');
+  await phone.locator('#lessonPreview .practiceHit').waitFor();
+  await tap('#closePanel');
+  await tap('#showPreview');
   assert(await phone.locator('#screen').isVisible());
   await tap('#showEdit');
   samePosition(await area(phone), framed);

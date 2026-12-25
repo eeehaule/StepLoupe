@@ -12,7 +12,7 @@ export function paintCrop(canvas, image, project, cue, layout = project.layout) 
       ? { x: 0, y: 0, w: width, h: height }
       : visibleRegion(project, cue, layout);
   const rect = contain(crop.w, crop.h, { x: 0, y: 0, w: canvas.width, h: canvas.height });
-  ctx.fillStyle = '#142b32';
+  ctx.fillStyle = canvas.id === 'answerImage' ? '#e6eeeb' : '#142b32';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.save();
   ctx.beginPath();
@@ -86,6 +86,9 @@ export function createFilm(canvas, getProject) {
 }
 
 export function createStrip(host, getProject) {
+  // The authoring panel displays the exact guide still even while the
+  // playhead is elsewhere. Share the strip's bounded, off-DOM frame cache.
+  let detail = null;
   let current = null;
   const visible = new Set();
   const cache = new Map();
@@ -104,6 +107,7 @@ export function createStrip(host, getProject) {
   );
 
   function shotTime(node) {
+    if (node === detail) return Number(node.dataset.time);
     const cue = getProject()?.cues[Number(node.dataset.index)];
     return cue?.still ?? cue?.t;
   }
@@ -113,7 +117,13 @@ export function createStrip(host, getProject) {
     if (!cue) return;
     const image = cache.get(shotTime(node));
     if (image) {
-      paintCrop(node, image, project, cue);
+      paintCrop(
+        node,
+        image,
+        project,
+        cue,
+        node === detail && project.layout === 'overview' ? 'duo' : project.layout
+      );
       node.dataset.ready = 'true';
     } else {
       // Never leave a previous frame or pre-mask image in a recycled tile.
@@ -141,7 +151,7 @@ export function createStrip(host, getProject) {
       if (!job.reader) job.reader = await openThumbnails(job.file, job.meta);
       if (current !== job) return;
       for (const node of visible) {
-        if (node.dataset.ready || !host.contains(node)) continue;
+        if (node.dataset.ready || (node !== detail && !host.contains(node))) continue;
         const time = shotTime(node);
         if (time == null || job.failed.has(time)) continue;
         if (!cache.has(time)) {
@@ -158,7 +168,7 @@ export function createStrip(host, getProject) {
           if (cache.size >= 10) cache.delete(cache.keys().next().value);
           cache.set(time, copy);
         }
-        if (visible.has(node) && host.contains(node)) repaint(node);
+        if (visible.has(node) && (node === detail || host.contains(node))) repaint(node);
       }
     } catch {
       // Native playback can work on systems without a WebCodecs decoder.
@@ -175,11 +185,22 @@ export function createStrip(host, getProject) {
         schedule();
     }
   }
+  function inspectFrame(canvas, index, time) {
+    if (detail) visible.delete(detail);
+    detail = canvas;
+    if (!canvas) return;
+    canvas.dataset.index = index;
+    canvas.dataset.time = time;
+    repaint(canvas);
+    visible.add(canvas);
+    schedule();
+  }
   function reset(file, meta) {
     if (current) {
       clearTimeout(current.timer);
       if (!current.busy) current.reader?.close();
     }
+    detail = null;
     visible.clear();
     cache.clear();
     observer.disconnect();
@@ -187,11 +208,12 @@ export function createStrip(host, getProject) {
   }
   function mount() {
     visible.clear();
+    if (detail) visible.add(detail);
     observer.disconnect();
     for (const node of host.querySelectorAll('canvas')) {
       repaint(node);
       observer.observe(node);
     }
   }
-  return { reset, mount, refresh };
+  return { reset, mount, refresh, inspectFrame };
 }

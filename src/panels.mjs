@@ -1,4 +1,4 @@
-import { t, currentLanguage } from './i18n.mjs';
+import { t } from './i18n.mjs';
 import { icon } from './icons.mjs';
 import { trimTimeline } from './trim.mjs';
 import {
@@ -18,15 +18,7 @@ import {
   identity,
   ask,
 } from './ui.mjs';
-import {
-  timecode,
-  round,
-  parseTime,
-  restoreProject,
-  subtitles,
-  makeProject,
-  activeIndex,
-} from './model.mjs';
+import { timecode, round, parseTime, restoreProject, subtitles, activeIndex } from './model.mjs';
 import { makeRenderer } from './render.mjs';
 import { reviewFocus } from './review.mjs';
 import { previewLesson } from './lesson.mjs';
@@ -164,7 +156,7 @@ export function projectFiles(app) {
   option(content, 'reset', 'reset', 'reset', async () => {
     if (!app.isDirty() || (await ask(t('unsaved')))) {
       closeModal();
-      app.replace(makeProject(app.meta, app.sampleCopy(), currentLanguage()));
+      app.replace(app.freshProject());
     }
   });
   for (const key of ['exampleAgain', 'selectionExample']) {
@@ -314,7 +306,7 @@ export function exportDialog(app) {
   const guide = button(t('lesson'), 'tap', '', () => setType(true));
   guide.id = 'exportLesson';
   movie.id = 'exportMovie';
-  types.append(movie, guide);
+  types.append(guide, movie);
   content.append(types);
   let interactive = false;
   const chooser = (id, label, choices, value) => {
@@ -447,7 +439,7 @@ export function exportDialog(app) {
     note.textContent = t(value ? 'lessonFrames' : 'privacyWarn');
     refresh();
   }
-  setType(false);
+  setType(app.guideFirst);
 }
 async function runExport(app, settings) {
   const job = busyModal(t('rendering'), t('localOnly'));

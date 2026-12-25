@@ -1,3 +1,11 @@
+import {
+  pageFor,
+  renderPage,
+  readerPosition,
+  locationClue,
+  choiceIndex,
+  isMiss,
+} from './reader.mjs';
 import { currentLanguage, t } from './i18n.mjs';
 import {
   $,
@@ -12,14 +20,15 @@ import {
   warn,
   saveBlob,
 } from './ui.mjs';
-import { lessonSteps, lessonOutcome, normalizedBox, timecode } from './model.mjs';
+import { editMistakes, pointOnImage } from './mistakes.mjs';
+import { MAX_MISTAKES, lessonSteps, lessonOutcome, normalizedBox, timecode } from './model.mjs';
 import { openThumbnails, fail } from './media.mjs';
 import { maskLayer } from './render.mjs';
 
 // Decode from a separate local source. The editor playhead and the source
 // recording never become part of a guide. Both PNG/WebP images are derived
 // solely from the flattened, masked still.
-async function capture(reader, project, range) {
+export async function capture(reader, project, range) {
   const shot = await reader.at(range.time);
   if (!shot) throw fail('noFrames');
   const { width, height } = shot;
@@ -58,101 +67,17 @@ async function capture(reader, project, range) {
   const close = detail.toDataURL('image/png');
   safe.width = detail.width = 1;
   if (close === 'data:,') throw fail('noFrames');
-  return { ...range, full, close, box, caption: project.captions ? cue.text.trim() : '' };
+  return {
+    ...range,
+    full,
+    close,
+    box,
+    caption: project.captions ? cue.text.trim() : '',
+    clue: cue.clue?.trim() || '',
+    mistakes: cue.mistakes || [],
+  };
 }
 const span = (cls, textContent) => element('span', cls, { textContent });
-const pageId = (i) => 'step-' + (i + 1);
-function link(i, cls, caption = '') {
-  const a = element('a', cls, { textContent: caption });
-  a.setAttribute('href', '#' + pageId(i));
-  return a;
-}
-function pageFor(guide, i, standalone = false) {
-  const { slides, title, aspect } = guide;
-  const n = slides.length;
-  const page = element('section', 'lessonPage', { id: pageId(i), tabIndex: -1 });
-  const heading = (caption) =>
-    element(standalone ? 'h1' : 'h2', 'lessonPrompt', { textContent: caption });
-  const nav = element('div', 'lessonNav');
-  const indexLink = () => link(n + 1, 'lessonIndexLink', t('lessonIndex'));
-  if (i === n + 1) {
-    // One shared index, even for a 120-step guide. Its text and links
-    // use neither duplicate screenshots nor JavaScript navigation.
-    page.classList.add('lessonList');
-    const list = element('ol', 'lessonItems');
-    slides.forEach((slide, j) => {
-      const item = element('li'),
-        a = link(j, 'lessonItem');
-      a.append(
-        span('lessonNumber', String(j + 1).padStart(2, '0')),
-        span('', slide.caption || t('stepNumber').replace('{n}', j + 1)),
-        span('', '→')
-      );
-      item.append(a);
-      list.append(item);
-    });
-    page.append(span('lessonTitle', title), heading(t('jumpToStep')), list);
-    return page;
-  }
-  if (i === n) {
-    page.classList.add('lessonDone');
-    nav.append(
-      link(i - 1, 'lessonBtn lessonPrev', t('lessonBack')),
-      link(0, 'lessonBtn', t('lessonRestart'))
-    );
-    const banner = element('div', 'outcomeHead');
-    banner.append(span('lessonTick', '✓'), heading(t('lessonDone').replace('{n}', n)));
-    page.append(banner, span('lessonTitle', title));
-    if (guide.outcome.full)
-      page.append(element('img', 'outcome', { src: guide.outcome.full, alt: t('outcome') }));
-    page.append(nav);
-    if (n > 1) page.append(indexLink());
-    return page;
-  }
-  const slide = slides[i],
-    box = slide.box;
-  const head = element('div', 'lessonHead');
-  const count = t('lessonStep')
-    .replace('{n}', i + 1)
-    .replace('{count}', n);
-  head.append(span('lessonTitle', title), span('lessonCount', count));
-  if (n > 1) head.append(indexLink());
-  const bar = element('div', 'lessonProgress'),
-    fill = element('i');
-  fill.style.width = ((i + 1) / n) * 100 + '%';
-  bar.append(fill);
-  const deck = element('div', 'lessonDeck');
-  deck.append(head, bar);
-  const body = element('div', 'lessonBody');
-  const map = element('div', 'lessonMap');
-  map.style.setProperty('--capture-ratio', aspect);
-  map.style.setProperty('--viewWidth', Math.round(aspect * 495) + 'px');
-  map.style.setProperty('--phoneWidth', Math.round(aspect * 313) + 'px');
-  const spot = link(i + 1, 'lessonSpot');
-  const next = t(i === n - 1 ? 'lessonFinish' : 'lessonNext');
-  const caption = slide.caption || t('lessonFallback');
-  spot.setAttribute('aria-label', caption + ' · ' + next);
-  spot.style.left = (box.x - box.w / 2) * 100 + '%';
-  spot.style.top = (box.y - box.h / 2) * 100 + '%';
-  spot.style.width = box.w * 100 + '%';
-  spot.style.height = box.h * 100 + '%';
-  map.append(element('img', '', { src: slide.full, alt: t('source') }), spot);
-  const aside = element('div', 'lessonAside');
-  const crop = link(i + 1, 'lessonDetail');
-  crop.append(
-    element('img', '', { src: slide.close, alt: t('crop') }),
-    span('', t(i === n - 1 ? 'lessonLast' : 'lessonHelp'))
-  );
-  aside.append(heading(caption), crop);
-  body.append(map, aside);
-  nav.append(
-    i ? link(i - 1, 'lessonBtn lessonPrev', '←  ' + t('lessonPrev')) : span('', ''),
-    link(i + 1, 'lessonBtn', next + '  →')
-  );
-  page.append(deck, body, nav);
-  return page;
-}
-
 // Plain links and CSS :target work from file:// and with scripting disabled.
 // Use DOM text nodes throughout, including for captions, titles and alt text.
 // Only styles, flattened images and visible text leave the editor.
@@ -184,7 +109,12 @@ function standalone(guide) {
   });
 }
 
-export async function previewLesson(app) {
+export async function previewLesson(
+  app,
+  startStep = 0,
+  initialMode = app.p.practiceFirst ? 'practice' : 'step',
+  pick = false
+) {
   if (app.p.cues[0].unframed) {
     if ($('panel').open) closeModal();
     app.edit(0);
@@ -198,6 +128,7 @@ export async function previewLesson(app) {
     const ranges = lessonSteps(app.p);
     const guide = {
       slides: [],
+      practiceFirst: !!app.p.practiceFirst,
       title: app.p.title.trim() || t('lesson'),
       aspect: app.meta.width / app.meta.height,
       outcome: lessonOutcome(app.p),
@@ -212,7 +143,14 @@ export async function previewLesson(app) {
     if (job.signal.aborted) throw fail('canceled');
     if (guide.outcome.time != null) guide.outcome = await capture(reader, app.p, guide.outcome);
     if (job.signal.aborted) throw fail('canceled');
-    openReader(app, guide);
+    const start =
+      startStep === 'result'
+        ? ranges.length
+        : Math.max(
+            0,
+            ranges.findIndex((r) => r.index === startStep)
+          );
+    openReader(app, guide, start, initialMode, pick);
   } catch (err) {
     closeModal();
     if (job.signal.aborted) toast(t('canceled'));
@@ -221,8 +159,24 @@ export async function previewLesson(app) {
     reader?.close();
   }
 }
-function openReader(app, guide) {
+function openReader(app, guide, start, initialMode, pick) {
   const host = modal(t('lesson'), '');
+  const opening = element('label', 'opening');
+  const select = element('select', '', { id: 'firstMode' });
+  select.setAttribute('aria-label', t('openAsLabel'));
+  select.append(new Option(t('followMode'), 'step'), new Option(t('tryMode'), 'practice'));
+  select.value = guide.practiceFirst ? 'practice' : 'step';
+  opening.append(span('', t('openAs')), select);
+  $('dlgTitle').after(opening);
+  select.onchange = () => {
+    guide.practiceFirst = select.value === 'practice';
+    app.modify(() => {
+      if (guide.practiceFirst) app.p.practiceFirst = true;
+      else delete app.p.practiceFirst;
+    });
+    show(0, true, select.value);
+    message.textContent = t('lessonPrivacy');
+  };
   const preview = element('div', 'lesson', { id: 'lessonPreview' });
   preview.setAttribute('aria-live', 'polite');
   const controls = element('div', 'lessonControls');
@@ -248,10 +202,14 @@ function openReader(app, guide) {
   edit.id = 'editLessonStep';
   const editLabel = span('', '');
   edit.append(editLabel);
-  step.append(edit, frame);
+  const clue = button('', 'help', 'subtle', () => writeText(false, true));
+  clue.id = 'editClue';
+  const clueLabel = span('', '');
+  clue.append(clueLabel);
+  step.append(edit, frame, clue);
   const download = button(t('downloadLesson') + ' · HTML', 'export', 'btn primary', () => {
     saveBlob(standalone(guide), fileStem(app.file.name) + '-guide.html');
-    message.textContent = t('lessonSaving');
+    message.textContent = t(guide.practiceFirst ? 'practiceSaving' : 'lessonSaving');
   });
   download.id = 'downloadLesson';
   const picker = element('div', 'framePicker', { hidden: true });
@@ -260,14 +218,22 @@ function openReader(app, guide) {
   message.setAttribute('role', 'status');
   controls.append(step, download);
   host.append(preview, message, controls, picker, writer);
-  let index = 0;
-  function show(i, focus = false) {
+  let index = start,
+    mode = initialMode;
+  function show(i, focus = false, nextMode = mode, point = null) {
+    const keepZoom = index === i && isMiss(nextMode);
     index = i;
-    preview.replaceChildren(pageFor(guide, i));
+    mode = nextMode;
+    renderPage(preview, guide, i, mode, keepZoom);
     const slide = guide.slides[i];
     const done = i === guide.slides.length;
     step.hidden = !slide && !done;
     edit.hidden = done && !guide.outcome.full;
+    clue.hidden = !slide;
+    if (slide)
+      clueLabel.textContent = t(
+        slide.mistakes.length ? 'generalClue' : slide.clue ? 'editClue' : 'addClue'
+      );
     if (done) {
       editLabel.textContent = t('removeOutcome');
       timeLabel.textContent = guide.outcome.full
@@ -275,6 +241,18 @@ function openReader(app, guide) {
         : t('addOutcome');
     }
     if (slide) {
+      const selected = choiceIndex(mode);
+      if (selected >= 0 || (mode === 'retry' && point)) {
+        const full = slide.mistakes.length >= MAX_MISTAKES;
+        const explain = button(
+          t(selected >= 0 ? 'changeHere' : full ? 'mapMistakes' : 'explainHere'),
+          'edit',
+          'explainHere',
+          () => openMistakes(full ? null : point, selected)
+        );
+        explain.id = 'explainHere';
+        preview.querySelector('.trialMessage .wrongTip').append(explain);
+      }
       editable('.lessonTitle', true);
       if (app.p.captions) editable('.lessonPrompt', false);
       editLabel.textContent = t('lessonEdit').replace('{n}', slide.index + 1);
@@ -282,7 +260,7 @@ function openReader(app, guide) {
     }
     if (focus) {
       preview.firstChild.focus({ preventScroll: true });
-      $('panel').scrollTop = 0;
+      if (!keepZoom) $('panel').scrollTop = 0;
     }
   }
   preview.onclick = (e) => {
@@ -290,22 +268,30 @@ function openReader(app, guide) {
     if (!a) return;
     e.preventDefault();
     if (!picker.hidden || !writer.hidden) return;
-    const i = Number(a.getAttribute('href').slice(6)) - 1;
-    if (Number.isInteger(i) && i >= 0 && i <= guide.slides.length + 1) show(i, true);
+    const next = readerPosition(a, guide.slides.length);
+    if (next) {
+      const point =
+        next.mode === 'retry' && e.detail ? pointOnImage(a.closest('.lessonMap'), e) : null;
+      show(next.index, true, next.mode, point);
+    }
   };
   const dialog = $('panel');
   const keys = (e) => {
     if (
       !picker.hidden ||
       !writer.hidden ||
+      select.disabled ||
+      e.target === select ||
       index > guide.slides.length ||
       e.altKey ||
       e.metaKey ||
       e.ctrlKey
     )
       return;
-    if (e.key === 'ArrowRight' && index < guide.slides.length) show(index + 1, true);
-    else if (e.key === 'ArrowLeft' && index) show(index - 1, true);
+    const guided = mode === 'step' || mode === 'miss';
+    if (e.key === 'ArrowRight' && guided && index < guide.slides.length)
+      show(index + 1, true, 'step');
+    else if (e.key === 'ArrowLeft' && index) show(index - 1, true, guided ? 'step' : 'practice');
     else return;
     e.preventDefault();
   };
@@ -313,12 +299,40 @@ function openReader(app, guide) {
   dialog.addEventListener(
     'close',
     () => {
+      opening.remove();
       dialog.removeEventListener('keydown', keys);
       if (host.contains(preview)) host.replaceChildren();
     },
     { once: true }
   );
-  show(0);
+  show(start);
+  if (pick === 'mistakes') openMistakes();
+  else if (pick) chooseFrame();
+
+  function openMistakes(point, selected = -1) {
+    const slide = guide.slides[index];
+    const source = app.p.cues[slide.index];
+    controls.hidden = select.disabled = opening.hidden = message.hidden = true;
+    editMistakes({
+      host: preview,
+      slide,
+      aspect: guide.aspect,
+      point,
+      selected,
+      finish(next, active) {
+        controls.hidden = select.disabled = opening.hidden = message.hidden = false;
+        if (next) {
+          app.modify(() => {
+            if (next.length) source.mistakes = next;
+            else delete source.mistakes;
+          }, true);
+          slide.mistakes = next;
+          message.textContent = t('lessonPrivacy');
+          show(index, true, next[active] ? 'choice' + (active + 1) : 'practice');
+        } else show(index, true, mode, point);
+      },
+    });
+  }
   function editable(selector, isTitle) {
     const node = preview.querySelector(selector);
     if (isTitle && !app.p.title.trim()) node.textContent = t('addGuideTitle');
@@ -327,27 +341,33 @@ function openReader(app, guide) {
     label(editor, t(isTitle ? 'guideTitleEdit' : 'guideTextEdit'));
     node.append(editor);
   }
-  function writeText(isTitle) {
+  function writeText(isTitle, isClue = false) {
     const slide = guide.slides[index];
     const source = app.p.cues[slide.index];
-    const value = isTitle ? app.p.title : source.text;
-    const prompt = preview.querySelector(isTitle ? '.lessonTitle' : '.lessonPrompt');
+    const value = isTitle ? app.p.title : isClue ? source.clue || '' : source.text;
+    if (isClue) preview.replaceChildren(pageFor(guide, index, false, 'retry'));
+    const prompt = preview.querySelector(
+      isTitle ? '.lessonTitle' : isClue ? '.wrongClue' : '.lessonPrompt'
+    );
     const input = element('input', '', {
       type: 'text',
       id: 'guideText',
       value,
-      maxLength: isTitle ? 60 : 96,
-      placeholder: t(isTitle ? 'titlePh' : 'cuePh'),
+      maxLength: isTitle ? 60 : isClue ? 120 : 96,
+      placeholder: isClue ? locationClue(slide.box) : t(isTitle ? 'titlePh' : 'cuePh'),
       autocomplete: 'off',
       enterKeyHint: 'done',
     });
-    input.setAttribute('aria-label', t(isTitle ? 'guideTitleEdit' : 'guideTextEdit'));
+    input.setAttribute(
+      'aria-label',
+      t(isTitle ? 'guideTitleEdit' : isClue ? 'clueTitle' : 'guideTextEdit')
+    );
     const save = button(t('done'), 'check', 'btn primary');
     save.id = 'saveGuideText';
     save.type = 'submit';
     const cancel = button(t('cancel'), null, 'btn', finish);
     cancel.type = 'button';
-    const placeholder = t(isTitle ? 'lesson' : 'lessonFallback');
+    const placeholder = isClue ? locationClue(slide.box) : t(isTitle ? 'lesson' : 'lessonFallback');
     input.oninput = () => {
       prompt.textContent = input.value.trim() || placeholder;
     };
@@ -356,9 +376,13 @@ function openReader(app, guide) {
       if (input.value !== value) {
         app.modify(() => {
           if (isTitle) app.p.title = input.value;
-          else source.text = input.value;
+          else if (isClue) {
+            if (input.value.trim()) source.clue = input.value.trim();
+            else delete source.clue;
+          } else source.text = input.value;
         }, true);
         if (isTitle) guide.title = app.p.title.trim() || t('lesson');
+        else if (isClue) slide.clue = source.clue || '';
         else slide.caption = source.text.trim();
       }
       finish();
@@ -366,8 +390,8 @@ function openReader(app, guide) {
     writer.replaceChildren(input, cancel, save);
     writer.hidden = false;
     controls.hidden = true;
-    preview.inert = true;
-    message.textContent = t(isTitle ? 'guideTitleSync' : 'guideTextSync');
+    preview.inert = select.disabled = true;
+    message.textContent = t(isTitle ? 'guideTitleSync' : isClue ? 'clueNote' : 'guideTextSync');
     dialog.addEventListener('cancel', abort);
     dialog.addEventListener('close', finish, { once: true });
     input.focus();
@@ -385,10 +409,12 @@ function openReader(app, guide) {
       writer.replaceChildren();
       writer.onsubmit = null;
       controls.hidden = false;
-      preview.inert = false;
+      preview.inert = select.disabled = false;
       message.textContent = t('lessonPrivacy');
       show(index);
-      $(isTitle ? 'editGuideTitle' : 'editGuideText').focus({ preventScroll: true });
+      $(isTitle ? 'editGuideTitle' : isClue ? 'editClue' : 'editGuideText').focus({
+        preventScroll: true,
+      });
     }
   }
   async function chooseFrame() {
@@ -431,7 +457,7 @@ function openReader(app, guide) {
     picker.replaceChildren(line, cancel, save);
     picker.hidden = false;
     controls.hidden = true;
-    preview.inert = true;
+    preview.inert = select.disabled = true;
     message.textContent = help;
     rail.focus({ preventScroll: true });
     picker.scrollIntoView({ block: 'nearest' });
@@ -451,7 +477,7 @@ function openReader(app, guide) {
       picker.hidden = true;
       picker.replaceChildren();
       controls.hidden = false;
-      preview.inert = false;
+      preview.inert = select.disabled = false;
       message.textContent = t('lessonPrivacy');
       show(index);
       frame.focus({ preventScroll: true });
@@ -473,7 +499,7 @@ function openReader(app, guide) {
           const temporary = { ...guide, slides: guide.slides.slice() };
           if (result) temporary.outcome = candidate;
           else temporary.slides[index] = candidate;
-          preview.replaceChildren(pageFor(temporary, index));
+          preview.replaceChildren(pageFor(temporary, index, false, mode));
           message.textContent = help;
           save.disabled = false;
           break;

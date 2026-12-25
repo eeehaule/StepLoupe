@@ -1,5 +1,5 @@
 import { icon } from './icons.mjs';
-import { t } from './i18n.mjs';
+import { currentLanguage, t } from './i18n.mjs';
 export const $ = (id) => document.getElementById(id);
 export function text(id, value) {
   $(id).textContent = value;
@@ -140,6 +140,25 @@ export function showGuide() {
       t('notices') +
       '</summary><pre id="legal"></pre></details>'
   );
+  const links = element('div', 'helpActions');
+  if ($('welcome').hidden) {
+    links.append(
+      button(t('home'), 'tap', 'btn', () => {
+        closeModal();
+        $('home').click();
+      })
+    );
+  }
+  links.append(
+    element('a', 'btn primary', {
+      id: 'learnHints',
+      href: 'https://eeehaule.github.io/StepLoupe/guide/create-' + currentLanguage() + '.html',
+      target: '_blank',
+      rel: 'noreferrer',
+      textContent: t('learnHints'),
+    })
+  );
+  $('content').prepend(links);
   text('legal', $('notices').textContent);
 }
 const profile = 'https://github.com/eeehaule';
