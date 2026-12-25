@@ -1,8 +1,7 @@
 import { $, element, on } from './ui.mjs';
 import { t, currentLanguage } from './i18n.mjs';
-import { makeProject, rosterProject, lessonOutcome, lessonSteps } from './model.mjs';
-import { inspect, openThumbnails } from './media.mjs';
-import { capture } from './lesson.mjs';
+import { posterProject, rosterProject, normalizedBox } from './model.mjs';
+import { detailView } from './lesson.mjs';
 import { renderPage, readerPosition, isMiss } from './reader.mjs';
 
 // Never use the open project for the public example. Switching views must
@@ -33,84 +32,62 @@ export function exampleFile(selection = false) {
   );
 }
 
-// Some browsers can play H.264 natively but don't expose it to WebCodecs.
-// The fallback is limited to our embedded, silent 3-step example.
-async function nativeFrames(file) {
-  const video = element('video', '', { muted: true, playsInline: true, preload: 'auto' });
-  const src = URL.createObjectURL(file);
-  const close = () => {
-    URL.revokeObjectURL(src);
-    video.removeAttribute('src');
-    video.load();
-  };
-  const wait = (event, start) =>
-    new Promise((resolve, reject) => {
-      const finish = (ok) => {
-        clearTimeout(timer);
-        video.removeEventListener(event, ready);
-        video.removeEventListener('error', error);
-        if (ok) resolve();
-        else reject(Error('sample'));
-      };
-      const timer = setTimeout(() => finish(false), 5500);
-      const ready = () => finish(true),
-        error = () => finish(false);
-      video.addEventListener(event, ready);
-      video.addEventListener('error', error);
-      start();
-    });
-  try {
-    await wait('loadeddata', () => {
-      video.src = src;
-    });
-    const canvas = element('canvas', '', { width: video.videoWidth, height: video.videoHeight });
-    return {
-      close,
-      async at(time) {
-        if (video.currentTime !== time)
-          await wait('seeked', () => {
-            video.currentTime = time;
-          });
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        return canvas;
-      },
-    };
-  } catch (e) {
-    close();
-    throw e;
-  }
-}
-
-async function sampleGuide(roster) {
-  const file = exampleFile(roster ? 'roster' : false);
+// The recording is only needed for video editing. The first exercise also
+// works without WebCodecs, native video playback or a server.
+let stills;
+export async function sampleGuide(roster) {
+  stills ??= JSON.parse($('stills').textContent);
+  const frames = stills[(roster ? 'roster-' : 'poster-') + currentLanguage()];
   const copy = t(roster ? 'rosterCopy' : currentLanguage() === 'zh' ? 'demoCopyZh' : 'demoCopy');
-  const meta = await inspect(file);
-  const project = roster ? rosterProject(meta, copy) : makeProject(meta, copy);
-  const read = async (reader) => {
-    try {
-      const slides = [];
-      for (const range of lessonSteps(project)) slides.push(await capture(reader, project, range));
-      const outcome = await capture(reader, project, lessonOutcome(project));
-      return { title: project.title, aspect: meta.width / meta.height, outcome, slides };
-    } finally {
-      reader.close();
-    }
+  const meta = { width: 1440, height: 810, duration: roster ? 9 : 9.5 };
+  const project = roster ? rosterProject(meta, copy) : posterProject(meta, copy);
+  const slides = await Promise.all(
+    project.cues.map(async (cue, index) => {
+      const image = new Image();
+      image.src = frames[index];
+      await image.decode();
+      const box = normalizedBox(project, cue);
+      return {
+        index,
+        caption: cue.text,
+        full: image.src,
+        box,
+        close: detailView(image, box),
+        clue: cue.clue || '',
+        mistakes: cue.mistakes || [],
+      };
+    })
+  );
+  return {
+    example: roster ? 'roster' : 'poster',
+    title: project.title,
+    practiceFirst: roster,
+    aspect: 16 / 9,
+    slides,
+    outcome: { full: frames.at(-1) },
   };
-  if (meta.canDecode) {
-    try {
-      return await read(await openThumbnails(file, meta, 1440));
-    } catch {
-      /* Try the browser's own decoder. */
-    }
-  }
-  return read(await nativeFrames(file));
 }
 
-export function createWelcome({ resume, edit, pause }) {
+// Two stills are enough to teach the authoring loop. The answer and the
+// example feedback stay out of the download until the author sets them.
+export function firstExercise(guide) {
+  const [question, result] = guide.slides;
+  const roster = guide.example === 'roster';
+  return {
+    example: guide.example,
+    task: { target: question.box, suggestion: question.mistakes[roster ? 1 : 0] },
+    title: t(roster ? 'oneRosterTitle' : 'onePosterTitle'),
+    practiceFirst: true,
+    slides: [{ full: question.full, caption: question.caption }],
+    outcome: { full: result.full },
+  };
+}
+
+export function createWelcome({ resume, edit, pause, pictures }) {
   const host = $('walkthrough');
   const options = () => new URLSearchParams(location.search);
   const rosterURL = () =>
-    options().get('demo') === 'roster' || options().get('example') === 'roster';
+    ['demo', 'example', 'screens', 'make'].some((k) => options().get(k) === 'roster');
   let roster = rosterURL();
   let index = 0,
     mode = roster ? 'practice' : 'step',
@@ -124,6 +101,7 @@ export function createWelcome({ resume, edit, pause }) {
       : guide && index > 0 && index < guide.slides.length
         ? 'editSampleStep'
         : 'editSample';
+    $('editSample').disabled = !guide && !resume();
     $('editSample').querySelector('span').textContent = t(label).replace('{n}', index + 1);
   };
   async function chooseSample(value) {
@@ -160,13 +138,32 @@ export function createWelcome({ resume, edit, pause }) {
         title.append(btn);
       }
     }
+    if (!index && !roster) {
+      const link = element('a', 'exampleMiss', { textContent: t('tryMistake'), href: '#why1-1' });
+      page.querySelector('.guideTip .normalTip').append(link);
+    }
+    if (!resume() && (index === 0 || index === guide.slides.length)) {
+      const make = element('button', 'makeOne', {
+        id: index ? 'useExampleImages' : 'makeFirst',
+        textContent: t('firstExercise') + ' →',
+      });
+      make.onclick = () => pictures.fromGuide(firstExercise(guide));
+      if (index) page.querySelector('.outcomeCopy').append(make);
+      else page.querySelector('.lessonNav').firstChild.replaceWith(make);
+    }
     if (index === guide.slides.length) {
       const other = element('button', 'otherTask', {
         id: 'otherTask',
         textContent: t(roster ? 'nextPoster' : 'nextRoster') + '  →',
       });
       other.onclick = () => chooseSample(!roster);
-      page.querySelector('.outcomeCopy').append(other);
+      const done = page.querySelector('.outcomeCopy');
+      if (resume()) {
+        const back = element('button', 'makeOne', { textContent: t('resumeProject') });
+        back.onclick = () => openEditor(true);
+        done.append(back);
+      }
+      done.append(other);
     }
     updateAction();
     if (focus) {
@@ -185,7 +182,8 @@ export function createWelcome({ resume, edit, pause }) {
     url.hash = explore ? '#demo' : '#edit';
     if (remote && (explore || step != null)) {
       url.hash = '';
-      for (const k of ['example', 'step', 'edit', 'demo']) url.searchParams.delete(k);
+      for (const k of ['example', 'step', 'edit', 'demo', 'screens', 'make'])
+        url.searchParams.delete(k);
       url.searchParams.set('lang', currentLanguage());
       if (roster) url.searchParams.set(explore ? 'demo' : 'example', 'roster');
       if (!explore) url.searchParams.set('step', step + 1);
@@ -231,7 +229,10 @@ export function createWelcome({ resume, edit, pause }) {
       draw();
     } catch {
       cache.delete(lang);
-      if (token === generation) $('demoLoading').textContent = t('demoUnavailable');
+      if (token === generation) {
+        $('demoLoading').textContent = t('demoUnavailable');
+        $('editSample').disabled = false;
+      }
     }
   }
   host.onclick = (event) => {
@@ -246,7 +247,9 @@ export function createWelcome({ resume, edit, pause }) {
   };
   on('importFirst', () => $('open').click());
   const openEditor = (remember) => {
+    if (pictures.resume()) return pictures.show(remember);
     const step = guide && index < guide.slides.length ? index : 0;
+    if (guide && remember && !resume()) return pictures.fromGuide(guide, step, remember);
     leave(remember, resume() ? undefined : step);
     edit(step, roster);
   };
@@ -265,9 +268,19 @@ export function createWelcome({ resume, edit, pause }) {
   });
   const wantsSample = () =>
     location.hash === '#demo' ||
-    (location.hash !== '#edit' && !['edit', 'example', 'step'].some((k) => options().has(k)));
+    (location.hash !== '#edit' &&
+      !(location.hash === '#screens' && pictures.has()) &&
+      !['edit', 'example', 'step', 'screens', 'make'].some((k) => options().has(k)));
   window.addEventListener('popstate', () => {
     if ($('panel').open) return;
+    if (
+      (location.hash === '#screens' ||
+        ((options().has('screens') || options().has('make')) && location.hash !== '#demo')) &&
+      pictures.has()
+    ) {
+      pictures.show(false);
+      return;
+    }
     if (wantsSample() && !visible()) {
       if (/^https?:$/.test(location.protocol) && rosterURL() !== roster) {
         roster = rosterURL();

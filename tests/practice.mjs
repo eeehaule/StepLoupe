@@ -54,6 +54,9 @@ try {
   await p.addScriptTag({ path: axe });
   assert(await $('#editor').isHidden());
   await audit(p);
+  await click('.exampleMiss');
+  assert.match(await $('.guidedReason.reply1').innerText(), /蓝色/);
+  assert(await $('.lessonSpot').isVisible());
   await click('.lessonSpot');
   assert.match(await $('.lessonPrompt').innerText(), /印章/);
   await click('.practiceStart');
@@ -65,6 +68,9 @@ try {
   await click('.getHint');
   assert(await $('.lessonDetail').isVisible());
   await click('#editSample');
+  await $('#picFrame').waitFor();
+  assert.match(await $('#picCaption').inputValue(), /印章/);
+  await click('#picRecording');
   await $('#answerImage[data-ready]').waitFor();
   assert.match(await $('#caption').inputValue(), /印章/);
   assert.equal(await $('#guideMode').getAttribute('aria-pressed'), 'true');
@@ -250,6 +256,9 @@ try {
   await demo.locator('.wrongClue').waitFor();
   assert.equal(await viewport.evaluate((e) => e.scrollLeft), left);
   await tap('#editSample');
+  await demo.locator('#picFrame').waitFor();
+  assert.match(await demo.locator('#picCaption').inputValue(), /everyone/);
+  await tap('#picRecording');
   await demo.locator('#film[data-ready]').waitFor();
   assert.match(await demo.locator('#caption').inputValue(), /everyone/);
   await tap('#tryGuide');
@@ -261,6 +270,12 @@ try {
   const creator = await open(editor + '?lang=en&edit=1');
   const view = (s) => creator.locator(s);
   await view('#answerImage[data-ready]').waitFor();
+  // Remove the built-in early-Save explanation before adding our own.
+  await view('#mapMistakes').click();
+  assert.match(await view('#areaText').inputValue(), /blue poster/);
+  await view('#removeArea').click();
+  await view('#saveAreas').click();
+  await view('#closePanel').click();
   await view('#mapMistakes').click();
   await view('#areaMap').waitFor();
   await creator.keyboard.press('ArrowRight');

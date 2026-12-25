@@ -17,6 +17,7 @@ import {
 import {
   makeProject,
   rosterProject,
+  posterProject,
   addCue,
   canAddCue,
   hasStepRoom,
@@ -43,7 +44,8 @@ import { makeRenderer, maskLayer } from './render.mjs';
 import { inspect, fail } from './media.mjs';
 import { projectFiles, exportDialog, suggestSteps, expandPreview } from './panels.mjs';
 import { createInspector } from './inspector.mjs';
-import { exampleFile, createWelcome } from './welcome.mjs';
+import { exampleFile, createWelcome, sampleGuide, firstExercise } from './welcome.mjs';
+import { createPictures } from './pictures.mjs';
 import { previewLesson } from './lesson.mjs';
 import { findControls } from './controls.mjs';
 import { editPixels } from './precision.mjs';
@@ -162,11 +164,27 @@ function sampleCopy() {
   return t(file.name === 'Fieldprint-zh.mp4' ? 'demoCopyZh' : 'demoCopy');
 }
 function freshProject() {
-  return (isDemo === 'roster' ? rosterProject : makeProject)(meta, sampleCopy(), currentLanguage());
+  if (!isDemo) return makeProject(meta);
+  return (isDemo === 'roster' ? rosterProject : posterProject)(
+    meta,
+    sampleCopy(),
+    currentLanguage()
+  );
 }
 async function openExample(selection = false, entry = 1) {
+  if (!globalThis.VideoDecoder && selection !== true)
+    return openPictureSample(selection === 'roster', entry, true);
+  if (document.readyState === 'loading') {
+    $('loading').hidden = false;
+    await new Promise((resolve) =>
+      document.addEventListener('DOMContentLoaded', resolve, { once: true })
+    );
+    if (welcome.visible() || loading || pictures.pending()) return;
+  }
   const sample = exampleFile(selection);
-  await loadFile(sample, selection === 'roster' ? 'roster' : !selection);
+  const opened = await loadFile(sample, selection === 'roster' ? 'roster' : !selection);
+  if (opened === false && !p && !pictures.has() && selection !== true)
+    return openPictureSample(selection === 'roster', entry, true);
   if (
     selection !== true &&
     file === sample &&
@@ -179,6 +197,20 @@ async function openExample(selection = false, entry = 1) {
   if (selection === true && file === sample && meta.canDecode && !$('panel').open)
     await suggestSteps(api());
 }
+async function openPictureSample(roster, step, fallback = false, first = false) {
+  try {
+    const guide = await sampleGuide(roster);
+    if (loading || welcome.visible() || pictures.pending()) return;
+    await pictures.fromGuide(
+      first ? firstExercise(guide) : { ...guide, fallback },
+      Number.isInteger(step) && step > 0 ? step - 1 : 0,
+      false
+    );
+  } catch {
+    welcome.show(false);
+    warn('badPictures');
+  }
+}
 function disposeVideo(video) {
   if (!video) return;
   video.pause();
@@ -187,13 +219,14 @@ function disposeVideo(video) {
   video.load();
 }
 async function loadFile(source, demo = false) {
-  if (loading || !source) return;
+  if (loading || pictures.pending() || !source) return;
   clearToast();
   surface.cancel();
   cancelMarker();
   finishInput();
   pause();
   if (dirty && !(await ask(t(isDemo ? 'discardDemo' : 'discardFile'), source.name))) return;
+  if (pictures.has() && !(await pictures.check(source.name))) return;
   loading = true;
   $('editor').inert = true;
   $('importFirst').disabled = $('editSample').disabled = $('home').disabled = true;
@@ -238,6 +271,11 @@ async function loadFile(source, demo = false) {
     details.height = next.videoHeight;
     details.duration = round(details.duration, 5);
     welcome.leave();
+    if (pictures.has()) {
+      pictures.discard();
+      document.body.classList.remove('exploring');
+      $('editor').hidden = false;
+    }
     disposeVideo(media);
     $('holder').replaceChildren(next);
     media = next;
@@ -285,9 +323,11 @@ async function loadFile(source, demo = false) {
     inspector.refresh(true);
     if (!demo && mobile.matches) window.scrollTo(0, 0);
     if (!meta.canDecode) warn('noDecode');
+    return true;
   } catch (err) {
     if (media !== next) disposeVideo(next);
     warn(err.code === 'tooLarge' ? 'tooLarge' : 'badVideo');
+    return false;
   } finally {
     loading = false;
     $('editor').inert = false;
@@ -1095,7 +1135,7 @@ function insertStep(frame) {
   jump(idx);
 }
 function keydown(e) {
-  if (welcome.visible()) return;
+  if (welcome.visible() || pictures.shown()) return;
   if (e.key === 'Escape' && !$('panel').open && !e.isComposing && !e.defaultPrevented) {
     if (markerDrag) {
       cancelMarker();
@@ -1242,13 +1282,59 @@ const inspector = createInspector({
 // untouched examples may follow the exercise they visit on the home page.
 const resumeProject = () =>
   !!p && (!isDemo || dirty || edits.undoStack.length > 0 || edits.redoStack.length > 0);
+const pictures = createPictures({
+  canStart: () => !loading,
+  openRecording: async (kind, index) => {
+    await openExample(kind === 'roster' ? 'roster' : false, index + 1);
+    if (pictures.has() || !p || !isDemo) return;
+    const url = new URL(location.href);
+    if (/^https?:$/.test(url.protocol)) {
+      url.hash = '';
+      url.search = '';
+      url.searchParams.set('lang', currentLanguage());
+      if (kind === 'roster') url.searchParams.set('example', 'roster');
+      url.searchParams.set('step', selected + 1);
+    } else url.hash = '#edit';
+    try {
+      history.replaceState(null, '', url);
+    } catch {
+      /* Embedded file viewer */
+    }
+  },
+  permit: async (name) => {
+    finishInput();
+    pause();
+    if (dirty && !(await ask(t(isDemo ? 'discardDemo' : 'discardFile'), name))) return false;
+    return pictures.check(name);
+  },
+  enter: () => {
+    clearToast();
+    welcome.leave(false);
+    if (!p) return;
+    pause();
+    surface.cancel();
+    cancelMarker();
+    strip.reset(null, {});
+    film.reset(null, {});
+    const old = media;
+    p = media = file = meta = null;
+    disposeVideo(old);
+    $('holder').replaceChildren();
+    $('cues').replaceChildren();
+    isDemo = dirty = choosingTime = false;
+    edits = new History();
+    savedState = '';
+  },
+});
 const welcome = createWelcome({
+  pictures,
   pause: () => {
+    pictures.hide();
     finishInput();
     pause();
     if (choosingTime) cancelInsertion();
   },
-  resume: resumeProject,
+  resume: () => pictures.resume() || resumeProject(),
   edit: (step, roster) => {
     const zhFile = ['Fieldprint-zh.mp4', 'Selection.mp4'].includes(file?.name);
     const sameDemo = (isDemo === 'roster') === roster && zhFile === (currentLanguage() === 'zh');
@@ -1282,6 +1368,7 @@ function start() {
     toggleLanguage();
     applyStrings();
     if (welcome.visible()) welcome.show(false);
+    if (pictures.shown()) pictures.render();
     if (p && isDemo) {
       const updated = sampleCopy();
       // Language changes aren't edits. Keep the sample's undo/redo history
@@ -1296,7 +1383,7 @@ function start() {
           if (note >= 4) c.clue = updated[note];
           for (const area of c.mistakes || []) {
             const slot = old.indexOf(area.text);
-            if (slot >= 7) area.text = updated[slot];
+            if (slot >= 4) area.text = updated[slot];
           }
         }
         return project;
@@ -1527,6 +1614,7 @@ function start() {
     depth = 0;
     $('drop').hidden = true;
     if ($('panel').open || loading) return;
+    if (pictures.receive(Array.from(e.dataTransfer.files))) return;
     if (e.dataTransfer.files.length !== 1) {
       warn('fileLimit');
       return;
@@ -1536,7 +1624,7 @@ function start() {
   window.addEventListener('blur', surface.cancel);
   window.addEventListener('blur', cancelMarker);
   window.addEventListener('beforeunload', (e) => {
-    if (dirty || pendingInput) {
+    if (dirty || pendingInput || pictures.dirty()) {
       e.preventDefault();
       e.returnValue = true;
     }
@@ -1549,6 +1637,9 @@ function start() {
   placeGuideEntry();
   const options = new URLSearchParams(location.search);
   if (welcome.wantsSample()) welcome.show(false);
+  else if (options.has('make')) openPictureSample(options.get('make') === 'roster', 1, false, true);
+  else if (options.has('screens'))
+    openPictureSample(options.get('screens') === 'roster', Number(options.get('step')));
   else {
     const name = options.get('example');
     openExample(name === 'roster' ? name : name === 'selection', Number(options.get('step')));

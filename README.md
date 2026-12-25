@@ -1,32 +1,38 @@
 # StepLoupe
 
-**Turn a screen recording into hands-on practice.** Readers follow the highlights, then try the same steps on their own. A wrong click explains what went wrong. A correct click takes them to the next screenshot. Share one HTML file that works offline, even with JavaScript disabled.
+**Turn screenshots or a recording into a tutorial people can practice.** A correct click takes readers to the next screen. A wrong click can explain the consequence of that choice. Share one offline HTML file. Drop it back into StepLoupe to make changes.
 
-[**Try the signup exercise**](https://eeehaule.github.io/StepLoupe/guide/practice-en.html) · [Make a sunset poster](https://eeehaule.github.io/StepLoupe/guide/en.html) · [Bring your own recording](https://eeehaule.github.io/StepLoupe/?lang=en) · [Download the offline editor](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
+[**Try the signup exercise**](https://eeehaule.github.io/StepLoupe/guide/practice-en.html) · [Make your first question](https://eeehaule.github.io/StepLoupe/?lang=en&make=roster) · [Use your screenshots or recording](https://eeehaule.github.io/StepLoupe/?lang=en) · [Download the offline editor](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [简体中文](README.zh-CN.md)
 
 You have 128 signups. Export just the 18 that are still pending. Try **Select all** first, then the disabled **Export** button. Notice how each choice gives you a different hint.
 
 [![Two common mistakes in the signup exercise, hints and a successful retry](assets/preview.gif)](https://eeehaule.github.io/StepLoupe/guide/practice-en.html)
 
-Use it to onboard a teammate, teach a customer a setting or answer a recurring support question. You can export a vertical video for people who want to watch. For people who want to try, send the [offline exercise](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-practice-en.html). Clicks only change screenshots. They leave real accounts and records untouched. There is no scoring or tracking.
+Use it to onboard a teammate, teach a customer a setting or answer a recurring support question. With a recording you can also export a vertical video. For people who want to try, send the [offline exercise](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-practice-en.html). Clicks only change screenshots. They leave real accounts and records untouched. There is no scoring or tracking.
 
-## Write a hint for a common mistake
+## Make one question without recording anything
 
-[Click through the whole process](https://eeehaule.github.io/StepLoupe/guide/create-en.html). This nine-step lesson was made in StepLoupe. [Download its recording and editable project](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip) to see how it works.
+1. [Open the signup screenshot](https://eeehaule.github.io/StepLoupe/?lang=en&make=roster). Click **Pending 18** to mark the correct answer.
+2. Choose **Hint for “Select all”**. Edit the suggested hint and select **Done** to see what a reader gets for choosing it too soon.
+3. Choose **Download HTML**. Open the file and try both choices. Drop the file back into StepLoupe to edit it.
 
-1. [Open step 2 of the poster guide](https://eeehaule.github.io/StepLoupe/?lang=en&step=2). The yellow box around **Stamp** marks the right answer. Pull an edge to resize it or draw a new box anywhere in free selection mode.
-2. Select **Practice this step**, then deliberately click **Save PNG**. Choose **Add a hint here** and type “Turn on Stamp before saving.” On a phone, open the guide preview, reach step 2 and select **Try yourself**.
-3. Choose **Download HTML**. Open the file, return to step 2 in **Try yourself** and click Save again. To start readers directly in practice mode, choose **Try yourself** in the **Opens in** menu before downloading.
+[![Mark the answer, change a hint and practice in the downloaded guide](assets/editor.gif)](https://eeehaule.github.io/StepLoupe/?lang=en&make=roster)
 
-[![Adjust the box, add feedback to a specific wrong choice and export a guide](assets/editor.gif)](https://eeehaule.github.io/StepLoupe/?lang=en&step=2)
+## Use your own screenshots
 
-[Desktop demo · 39 s](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures-en.mp4) · [Simulated touch · 31 s, Chinese UI](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4) · [Original recording](assets/fieldprint.mp4) · [Download the poster guide](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-en.html)
+[Open the editor](https://eeehaule.github.io/StepLoupe/?lang=en). Paste an image or choose **Use screenshots** to open several PNG, JPEG or WebP files. Write a task for each screenshot and click the correct control or draw a box in any direction. Drag the thumbnails or use the arrows to reorder steps. If the last image shows the finished state, select **Use as result**.
+
+Choose **Explain a wrong choice** to mark a common mistake and say why it matters. Select **Try & download** and decide whether readers should follow along or try without the highlights. Check the entire image before sharing. Masks apply to the current screenshot and cannot be undone in the downloaded file.
+
+[Make a sunset poster](https://eeehaule.github.io/StepLoupe/guide/en.html) · [Learn to add hints in a nine-step interactive lesson](https://eeehaule.github.io/StepLoupe/guide/create-en.html) · [Get the recordings and editable projects](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)
+
+[Desktop demo · 38 s](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures-en.mp4) · [Simulated touch · 31 s, Chinese UI](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4) · [Original recording](assets/fieldprint.mp4) · [Download the poster guide](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-en.html)
 
 ## Bring your own recording
 
-[Open StepLoupe](https://eeehaule.github.io/StepLoupe/?lang=en) and choose **Use my recording**. Pause just before the first action. Click a control or drag to frame it, then write a short instruction. The guide keeps that screenshot while the video starts at zero. Choose **Add step 2**, pick another moment and click the next target. For longer sequences, try **Find steps**.
+[Open StepLoupe](https://eeehaule.github.io/StepLoupe/?lang=en) and choose **Use a recording**. Pause just before the first action. Click a control or drag to frame it, then write a short instruction. The guide keeps that screenshot while the video starts at zero. Choose **Add step 2**, pick another moment and click the next target. For longer sequences, try **Find steps**.
 
-Choose **Preview guide** and check the result. If a switch is already on, use **Change frame** to pick an earlier screenshot without moving the video cut. Recordings stay in your browser. No cursor log, account or watermark.
+To try it first, [adjust the Stamp box in the sample recording](https://eeehaule.github.io/StepLoupe/?lang=en&step=2). Choose **Preview guide** and check the result. If a switch is already on, use **Change frame** to pick an earlier screenshot without moving the video cut. Recordings stay in your browser. No cursor log, account or watermark.
 
 ### What if the cursor is missing?
 
@@ -42,7 +48,7 @@ For this recording, we checked whether the center of each control appeared in th
 
 The ZIP includes the offline editor, the comparison, and English and Chinese walkthroughs. Each walkthrough includes the source recording, nine manually adjusted steps, subtitles and a 21-second vertical video made with StepLoupe. The pointer is highlighted and some waits are shortened.
 
-Extract the ZIP, open `StepLoupe.html` and use **Open my video** to select `EN/StepLoupe-tour-source.mp4`. Choose **Project → Open saved project** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
+Extract the ZIP, open `StepLoupe.html` and use **Use a recording** to select `EN/StepLoupe-tour-source.mp4`. Choose **Project → Open saved project** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
 
 ## Controls
 
@@ -62,12 +68,14 @@ A full desktop window shrunk to a phone can make labels tiny. A tight crop can h
 
 - **Codecs.** Start with H.264 MP4 or VP9 WebM. Playback alone does not guarantee the device can re-encode a file. For supported files you can keep the primary audio track or disable it. Preview mute is independent of the export setting.
 - **Timing.** Suggestions are based on pixels, with no cloud model or click log. Scrolling, animations, missing cursors and static dialogs may lead to mistakes. If Smart pick finds no control, it moves the box to the click. All suggestions are editable. The first step always begins at zero.
-- **Privacy.** The guide includes full screenshots and close-ups without the original video or audio. Check outside the box before sharing. A mask stays in the same source position. It does not follow moving text, redact audio or remove information from the original recording. Hints, edits and captions can contain sensitive text. Review the final file before sharing it.
-- **Memory.** The output is assembled in browser memory. Export shorter sections on constrained devices. Save edits before closing or reloading the tab. Reopen the original recording first, then load the JSON.
+- **Privacy.** The guide includes full screenshots and close-ups without the original video or audio. Check outside the box before sharing. In video mode, a mask stays in the same source position. It does not follow moving text, redact audio or remove information from the original recording. Hints, edits and captions can contain sensitive text. Review the final file before sharing it.
+- **Memory.** The output is assembled in browser memory. Export shorter sections on constrained devices. Save edits before closing or reloading the tab. Reopen an HTML guide to edit its screenshots, steps and hints. To keep editing video, reopen the recording first and load the JSON.
 
 ### Keyboard
 
-Use **Space** outside controls to play or pause. Press **K** to add a step at the playhead. Focus the source image and use arrow keys to move the box, with **Shift** for larger moves. **Ctrl/⌘ Z** undoes an edit. **Ctrl/⌘ Shift Z** redoes it.
+In the screenshot editor, focus the image. Arrow keys move the box and **Shift** with an arrow resizes it.
+
+In the recording editor, use **Space** outside controls to play or pause. Press **K** to add a step at the playhead. Focus the source image and use arrow keys to move the box, with **Shift** for larger moves. **Ctrl/⌘ Z** undoes an edit. **Ctrl/⌘ Shift Z** redoes it.
 
 ## Run from source
 

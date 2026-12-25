@@ -129,7 +129,12 @@ export function showGuide() {
   modal(
     t('guideTitle'),
     '<ol>' +
-      ['guide1', 'guide2', 'guide3', 'guide4'].map((k) => '<li>' + t(k) + '</li>').join('') +
+      ($('pictures').hidden
+        ? ['guide1', 'guide2', 'guide3', 'guide4']
+        : ['pictureHelp', 'pictureHelpTwo']
+      )
+        .map((k) => '<li>' + t(k) + '</li>')
+        .join('') +
       '</ol><p>' +
       t('keys') +
       '</p><p class="note">' +
@@ -141,6 +146,12 @@ export function showGuide() {
       '</summary><pre id="legal"></pre></details>'
   );
   const links = element('div', 'helpActions');
+  if (!$('welcome').hidden) {
+    const intro = element('p', 'pictureIntro', {
+      textContent: t('pictureHelp') + ' ' + t('pictureHelpTwo'),
+    });
+    $('content').prepend(intro);
+  }
   if ($('welcome').hidden) {
     links.append(
       button(t('home'), 'tap', 'btn', () => {

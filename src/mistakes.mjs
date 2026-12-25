@@ -36,8 +36,9 @@ function outline(area, cls, caption = '') {
 }
 // Only the already masked guide image is used for hit testing and editing.
 // Keep every change local until Done so Escape / cancel is one operation.
-export function editMistakes({ host, slide, aspect, point, selected, finish }) {
+export function editMistakes({ host, slide, aspect, point, selected, suggestion, finish }) {
   const areas = slide.mistakes.map((area) => ({ ...area }));
+  if (suggestion && !areas.length) areas.push({ ...suggestion });
   const { x, y, w, h } = slide.box;
   const correct = { x: x - w / 2, y: y - h / 2, w, h };
   const dialog = $('panel');
@@ -48,7 +49,9 @@ export function editMistakes({ host, slide, aspect, point, selected, finish }) {
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', t('areaNames'));
   head.append(heading, tabs);
-  const help = element('p', 'areaHelp', { textContent: t('areaHelp') });
+  const help = element('p', 'areaHelp', {
+    textContent: t(suggestion ? 'firstHintHelp' : 'areaHelp'),
+  });
   const map = element('div', 'areaMap', { id: 'areaMap', tabIndex: 0 });
   map.setAttribute('role', 'group');
   label(map, t('areaNames') + ' ' + t('areaKeys'));
@@ -140,6 +143,7 @@ export function editMistakes({ host, slide, aspect, point, selected, finish }) {
     draw();
   }
   function pick(i) {
+    if (suggestion && (i || !areas.length)) help.textContent = t('areaHelp');
     active = Math.max(0, i);
     input.value = areas[active]?.text || '';
     rebuild();

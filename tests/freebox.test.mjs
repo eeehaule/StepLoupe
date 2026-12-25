@@ -193,6 +193,26 @@ test('practice clues round trip as plain optional text without leaking into new 
   }
 });
 
+test('a flat row of separated choices does not make the neighbors clickable', () => {
+  const width = 480,
+    height = 250;
+  const data = new Uint8ClampedArray(4 * width * height).fill(255);
+  for (let y = 45; y < 89; y++) data.fill(180, (y * width + 40) * 4, (y * width + 430) * 4);
+  for (const x of [72, 196, 323])
+    for (let y = 62; y < 73; y++) {
+      data.fill(30, (y * width + x) * 4, (y * width + x + 60) * 4);
+    }
+  const rects = controlsIn({ width, height, data });
+  for (const x of [102, 226, 353]) {
+    const hit = controlAt(rects, { x: x / width, y: 65 / height });
+    assert(hit);
+    const choice = frameControl(demo(), cue(), hit);
+    assert(
+      choice.x - choice.w / 2 > (x - 78) / width && choice.x + choice.w / 2 < (x + 78) / width
+    );
+  }
+});
+
 test('the default reader mode is opt-in, validated and restorable', () => {
   const p = demo();
   assert.equal(read(p).practiceFirst, undefined);

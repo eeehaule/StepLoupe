@@ -1,5 +1,9 @@
 // The reader download does not include site links or branding.
 const css = `
+.lesson .makeOne{color:var(--forest);background:#e5f4ed;font-size:14px;font-weight:680;border-radius:7px;padding:7px 11px;line-height:1.4}
+.lesson .makeOne:hover{background:#d2ebdf}
+.lesson .exampleMiss{display:block;font-size:.96em;color:var(--forest);text-decoration:underline;text-underline-offset:4px;margin-top:4px;font-weight:620}
+@media(max-width:380px){html:lang(en) .lesson .makeOne{max-width:146px}}
 .demoBar{grid-column:1/-1;width:100%;justify-self:stretch;display:flex;gap:15px;align-items:center;font-size:14px;padding-bottom:14px;border-bottom:1px solid #d6e5df}
 .demoBar .sampleHome{display:flex;gap:8px;align-items:center;font-size:19px;letter-spacing:-.04em;font-weight:780;color:var(--forest)}
 .demoBar .sampleHome img{width:25px;height:25px}
@@ -55,8 +59,9 @@ export async function hostedGuide(page, body, lang, kind) {
         const editor =
           '../index.html?lang=' +
           lang +
-          (roster ? '&example=roster' : '') +
-          (create ? '&step=2' : step ? '&step=' + (i + 1) : '&edit=1');
+          (create
+            ? '&step=2'
+            : '&screens=' + (roster ? 'roster' : 'poster') + '&step=' + (step ? i + 1 : 1));
         const bar = doc.createElement('header');
         bar.className = 'demoBar';
         const brand = anchor(
@@ -97,6 +102,26 @@ export async function hostedGuide(page, body, lang, kind) {
         );
         section.prepend(bar);
         const done = section.querySelector('.outcomeCopy');
+        if (!i && !create && !roster) {
+          section
+            .querySelector('.guideTip .normalTip')
+            .append(
+              anchor(
+                '#why1-1',
+                zh ? '现在就点「保存海报」会怎样？' : 'What if I save now?',
+                'exampleMiss'
+              )
+            );
+        }
+        if (!create && (!i || done)) {
+          const make = anchor(
+            '../index.html?lang=' + lang + '&make=' + (roster ? 'roster' : 'poster'),
+            zh ? '我也来出一道题 →' : 'Make a practice question →',
+            'makeOne'
+          );
+          if (done) done.append(make);
+          else section.querySelector('.lessonNav').firstChild.replaceWith(make);
+        }
         if (done) {
           if (create) {
             done.append(

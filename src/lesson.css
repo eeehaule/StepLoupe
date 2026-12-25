@@ -266,23 +266,37 @@
 .lesson .lessonMap a {
   -webkit-tap-highlight-color: transparent;
 }
-.lesson .misTarget {
+.lesson :is(.misTarget, .guidedTarget) {
   position: absolute;
   cursor: pointer;
   border-radius: 4px;
 }
-.lesson .specificClue,
-.lesson .lessonPage:has(> .targeted:is(:target, [data-current])) .defaultClue {
+.lesson :is(.specificClue, .guidedReason),
+.lesson
+  .lessonPage:has(> .targeted:is(:target, [data-current]))
+  :is(.defaultClue, .guidedFallback) {
   display: none;
 }
-.lesson .lessonPage:has(> .choice1:is(:target, [data-current])) .specificClue.reply1,
-.lesson .lessonPage:has(> .choice2:is(:target, [data-current])) .specificClue.reply2,
-.lesson .lessonPage:has(> .choice3:is(:target, [data-current])) .specificClue.reply3 {
+.lesson
+  .lessonPage:has(> .choice1:is(:target, [data-current]))
+  :is(.specificClue, .guidedReason).reply1,
+.lesson
+  .lessonPage:has(> .choice2:is(:target, [data-current]))
+  :is(.specificClue, .guidedReason).reply2,
+.lesson
+  .lessonPage:has(> .choice3:is(:target, [data-current]))
+  :is(.specificClue, .guidedReason).reply3 {
   display: inline;
 }
-.lesson .lessonPage:has(> .choice1:is(:target, [data-current])) .misTarget.reply1,
-.lesson .lessonPage:has(> .choice2:is(:target, [data-current])) .misTarget.reply2,
-.lesson .lessonPage:has(> .choice3:is(:target, [data-current])) .misTarget.reply3 {
+.lesson
+  .lessonPage:has(> .choice1:is(:target, [data-current]))
+  :is(.misTarget, .guidedTarget).reply1,
+.lesson
+  .lessonPage:has(> .choice2:is(:target, [data-current]))
+  :is(.misTarget, .guidedTarget).reply2,
+.lesson
+  .lessonPage:has(> .choice3:is(:target, [data-current]))
+  :is(.misTarget, .guidedTarget).reply3 {
   outline: 2px dashed #ac4424;
   outline-offset: -2px;
   box-shadow: 0 0 0 1px white;

@@ -29,8 +29,8 @@ p{position:absolute;left:65px;top:478px;color:#d0ede3;font-size:25px;font-weight
 .try{position:absolute;right:82px;bottom:40px;color:#123736;border-radius:40px;padding:16px 29px;background:#ffca5c;font-size:24px;letter-spacing:-.2px;font-weight:650;box-shadow:0 6px 25px #00232138}
 </style></head><body>
 <div class="brand"><img src="${icon}" alt="">StepLoupe</div>
-<h1>Turn a screen<br>recording into<br><strong>hands-on<br>practice.</strong></h1>
-<p>Let readers try each step.<br>Share one offline page.</p>
+<h1>Turn a<br>screenshot into<br><strong>hands-on<br>practice.</strong></h1>
+<p>Add hints for common mistakes.<br>Share one editable offline page.</p>
 <div class="demo"><div class="head">Turn on the Stamp switch<span>Step 2 of 3</span></div>
 <div class="shot"><img src="${full}" alt=""><div class="hit"></div>
 <svg class="cursor" viewBox="0 0 26 35" width="39" height="52"><path d="M2 2 5 28 11 22 17 33 23 30 17 19 25 18Z" fill="#0a2a28" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg></div></div>

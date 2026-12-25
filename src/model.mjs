@@ -89,6 +89,13 @@ export function makeProject(meta, sampleCopy, sampleLanguage) {
       : [{ ...cue(), unframed: true }],
   };
 }
+// Save exists on the first screen, before the colors have changed.
+export function posterProject(meta, copy, lang) {
+  const p = makeProject(meta, copy, lang);
+  const { x, y, w, h } = p.cues[2];
+  p.cues[0].mistakes = [{ x: x - w / 2, y: y - h / 2, w, h, text: copy[4] }];
+  return p;
+}
 // The two language versions of the signup recording share geometry and timing.
 // Keep its hand-authored exercise separate from automatic step detection.
 export function rosterProject(meta, copy, lang) {

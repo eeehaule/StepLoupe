@@ -1,32 +1,38 @@
 # StepLoupe
 
-**把一段录屏做成能动手练的教程。** 读者先跟着黄框点，再隐藏黄框自己试。点错了，当场看到原因。点对了，进入下一步。发给同事的是一个 HTML 文件，用浏览器打开就能练，断网也能用。
+**把截图或录屏做成同事能动手练的教程。** 点对了，进入下一步。点错了，看到这次操作会有什么后果。发一个 HTML 文件就能离线练习。把同一个文件拖回 StepLoupe，还能接着改。
 
-[**试一题，导出 18 人的报名表**](https://eeehaule.github.io/StepLoupe/guide/practice-zh.html) · [跟着做日落海报](https://eeehaule.github.io/StepLoupe/guide/zh.html) · [用自己的录屏制作](https://eeehaule.github.io/StepLoupe/?lang=zh) · [下载离线版](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
+[**试一题，导出 18 人的报名表**](https://eeehaule.github.io/StepLoupe/guide/practice-zh.html) · [用示例出第一道题](https://eeehaule.github.io/StepLoupe/?lang=zh&make=roster) · [用自己的截图或录屏制作](https://eeehaule.github.io/StepLoupe/?lang=zh) · [下载离线版](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe.html) · [English](README.md)
 
 报名表里有 128 人，只想导出待确认的 18 人。试着先点「全选本页」，再点灰色的「导出所选」。两次操作会得到不同的解释。在截图里随便试，真实名单不会改变。
 
 [![先全选、再筛选，查看误点提示后完成报名表练习](assets/preview-zh.gif)](https://eeehaule.github.io/StepLoupe/guide/practice-zh.html)
 
-适合给新同事演练后台操作、教客户改设置，也适合把反复被问到的步骤做成一页说明。想看过程，可以用同一组步骤导出竖屏视频。想让对方自己做一遍，就发[离线练习](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-practice-zh.html)。练习只在截图间切换，不会登录真实系统，也不记录成绩。
+适合给新同事演练后台操作、教客户改设置，也适合把反复被问到的步骤做成一页说明。用录屏制作时，还能把同一组步骤导出为竖屏视频。想让对方自己做一遍，就发[离线练习](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-practice-zh.html)。练习只在截图间切换，不会登录真实系统，也不记录成绩。
 
-## 给一个容易点错的按钮写提示
+## 没有素材，先出一道题
 
-[点这里，跟着做一遍](https://eeehaule.github.io/StepLoupe/guide/create-zh.html)。这份九步教程就是用 StepLoupe 做的。[下载示例包](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)可以拿到它的原录屏和编辑项目。
+1. [打开报名表出题页](https://eeehaule.github.io/StepLoupe/?lang=zh&make=roster)。点截图里的「待确认 18」，把它设为正确答案。
+2. 点「给『全选本页』写提示」，改一下示例文字，点「完成」。你会看到读者提前点全选时收到的提示。
+3. 点「下载互动网页」，在浏览器里打开文件，先点错、再点对。把它拖回 StepLoupe，试着改一道题。
 
-1. [打开海报教程第 2 步](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)。黄框里的「印章」是正确答案。可以拉边改大小，或点「自由框选」从任意位置重画。
-2. 点「试做这一步」，故意点右上角的「保存海报」。选「给这里写提示」，填上「先打开印章，再保存海报」，点「完成」。手机上点「试做教程」，进入第 2 步再选「自己试」。
-3. 点「下载互动网页」。重新打开文件，到第 2 步选「自己试」，再点保存，试试刚写的提示。也可以把「打开时」改成「自己试」，让读者一上来就练。
+[![把报名表截图做成一道题，改写提示，再打开下载的网页练习](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh&make=roster)
 
-[![在海报示例中调整选框、为误点单独写提示并下载网页](assets/editor-zh.gif)](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)
+## 用自己的截图做教程
 
-[电脑操作 · 39 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures.mp4) · [手机触控模拟 · 31 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4) · [原录屏](assets/fieldprint-zh.mp4) · [海报教程下载](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-zh.html)
+[打开编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，直接粘贴截图，或点「用截图制作」一次选多张 PNG、JPEG 或 WebP。每张图写一句任务，点一下正确位置，也可以从任意方向拖框。拖动缩略图或用箭头调顺序。最后一张只想展示结果，就选「设为完成画面」。
 
-## 换成自己的录屏
+点「给误点写提示」，在截图上标出容易点错的地方，写下原因。点「试做并下载」，选好让读者「跟着点」还是「自己试」。分享前检查整张图，尤其是黄框以外的部分。遮挡只作用于当前截图，下载后无法还原被盖住的内容。
 
-[进入编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，点「用我的录屏制作」。停在第一次操作前，点一下录屏里的目标按钮或直接拖框，再写一句操作说明。第一步的截图会用你选的那一帧，视频从头开始。点「添加第 2 步」，选另一个时刻，再点下一个按钮。步骤多时可以先用「自动找步骤」。
+[跟着做日落海报](https://eeehaule.github.io/StepLoupe/guide/zh.html) · [用九步互动教程学写提示](https://eeehaule.github.io/StepLoupe/guide/create-zh.html) · [下载原录屏和可编辑项目](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-examples.zip)
 
-点「从头试一遍」检查成品。如果某个按钮已经按下，点「换截图」挑一张稍早的画面，视频的切换时间保持不变。录屏在浏览器本地处理，无需鼠标轨迹，无需注册，没有水印。
+[电脑操作 · 38 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-gestures.mp4) · [手机触控模拟 · 31 秒](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-touch.mp4) · [原录屏](assets/fieldprint-zh.mp4) · [海报教程下载](https://github.com/eeehaule/StepLoupe/releases/latest/download/StepLoupe-guide-zh.html)
+
+## 从录屏中选步骤
+
+[进入编辑器](https://eeehaule.github.io/StepLoupe/?lang=zh)，点「用录屏制作」。停在第一次操作前，点一下录屏里的目标按钮或直接拖框，再写一句操作说明。第一步的截图会用你选的那一帧，视频从头开始。点「添加第 2 步」，选另一个时刻，再点下一个按钮。步骤多时可以先用「自动找步骤」。
+
+可以先[打开海报录屏的第 2 步](https://eeehaule.github.io/StepLoupe/?lang=zh&step=2)，试着调整「印章」的选框。点「从头试一遍」检查成品。如果某个按钮已经按下，点「换截图」挑一张稍早的画面，视频的切换时间保持不变。录屏在浏览器本地处理，无需鼠标轨迹，无需注册，没有水印。
 
 ### 用一段没录到鼠标的录屏试试
 
@@ -62,12 +68,14 @@
 
 - **兼容性**　建议先试 H.264 编码的 MP4 或 VP9 编码的 WebM。浏览器能播放某个文件，也可能缺少相应的编码器。导出时可以保留主音轨或关闭原声，预览静音仅影响播放。
 - **定位误差**　自动建议来自本地画面分析。滚动页面、动画、没有光标的录屏或长时间静止的弹窗，都可能让判断出错。点选时找不到控件边缘，黄框会移到点击的位置。每个位置都能改。首个步骤固定从零开始。
-- **隐私**　互动网页包含完整截图和放大图，不含原视频和声音。分享前请逐步检查黄框外的内容。遮挡矩形在整段视频中的位置固定，无法跟踪滚动的文字，也不会处理音频。原视频不会改动。提示、字幕和编辑文件可能含有敏感信息，发布前请检查成片。
-- **保存**　浏览器暂存导出结果，内存有限时建议分段导出。刷新或关闭页面前先保存编辑。下次先打开原录屏，再载入对应的 JSON 文件。
+- **隐私**　互动网页包含完整截图和放大图，不含原视频和声音。分享前请逐步检查黄框外的内容。录屏模式下，遮挡矩形在整段视频中的位置固定，无法跟踪滚动的文字，也不会处理音频。原视频不会改动。提示、字幕和编辑文件可能含有敏感信息，发布前请检查成片。
+- **保存**　浏览器暂存导出结果，内存有限时建议分段导出。刷新或关闭页面前先保存编辑。互动网页可重新打开编辑截图、步骤和提示。要继续剪视频，需打开原录屏，再载入对应的 JSON 文件。
 
 ## 键盘操作
 
-焦点在输入框和按钮以外时，按空格播放或暂停。按 **K** 在当前时间添加步骤。点一下原录屏后用方向键移动方框，按住 **Shift** 加速。**Ctrl/⌘ Z** 撤销，**Ctrl/⌘ Shift Z** 重做。
+截图模式下，先点选截图上的目标，方向键移动选框，**Shift + 方向键** 调整宽高。
+
+录屏模式下，焦点在输入框和按钮以外时，按空格播放或暂停。按 **K** 在当前时间添加步骤。点一下原录屏后用方向键移动方框，按住 **Shift** 加速。**Ctrl/⌘ Z** 撤销，**Ctrl/⌘ Shift Z** 重做。
 
 ## 从源码运行
 

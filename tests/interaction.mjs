@@ -156,7 +156,7 @@ try {
   );
   await setTime(3.29);
   samePosition(await area(page), firstBox);
-  assert.equal(await $('.gripLabel span').first().textContent(), '333 × 174');
+  assert.equal(await $('#focusBox .gripLabel span').textContent(), '333 × 174');
   await click('#newStep');
   assert(await $('#placeStep').isHidden());
   await setTime(0.12);

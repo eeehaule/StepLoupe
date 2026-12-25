@@ -98,6 +98,7 @@ export function controlsIn({ data, width, height }) {
       const pad = Math.max(2, Math.floor(h * 0.11));
       let inkLeft = right,
         inkRight = left;
+      const clusters = [];
       for (let x = left + pad; x <= right - pad; x++) {
         let ink = 0;
         for (let y = top + pad; y <= bottom - pad; y++) {
@@ -111,9 +112,38 @@ export function controlsIn({ data, width, height }) {
             ink++;
         }
         if (ink >= 2) {
+          const last = clusters.at(-1);
+          if (!last || x - last.end > Math.max(5, h * 0.48)) clusters.push({ start: x, end: x });
+          else last.end = x;
           inkLeft = Math.min(inkLeft, x);
           inkRight = Math.max(inkRight, x);
         }
+      }
+      // A shared background can be a row of independent choices. Never
+      // make a whole group correct just because one tab was clicked.
+      const labels = clusters.filter((c) => c.end - c.start >= Math.max(3, h * 0.26));
+      if (labels.length >= 2 && inkRight - inkLeft > width * 0.28) {
+        for (const [j, c] of labels.entries()) {
+          const before = labels[j - 1],
+            after = labels[j + 1];
+          const l = Math.max(
+            left,
+            c.start - Math.min(h * 0.36, before ? (c.start - before.end) * 0.32 : h)
+          );
+          const r = Math.min(
+            right,
+            c.end + Math.min(h * 0.36, after ? (after.start - c.end) * 0.32 : h)
+          );
+          rects.push({
+            x: l / width,
+            y: (top + pad) / height,
+            w: (r - l + 1) / width,
+            h: (h - 2 * pad) / height,
+            straight,
+            fill: n / area,
+          });
+        }
+        continue;
       }
       if (inkRight - inkLeft > h && inkRight - inkLeft < 0.75 * w) {
         x0 = Math.max(left, inkLeft - pad * 2);

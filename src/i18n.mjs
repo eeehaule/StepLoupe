@@ -1,6 +1,6 @@
 const phrases = {
   home: ['Try the interactive demo', '体验互动示例'],
-  headLead: ['Turn a recording into', '把录屏变成'],
+  headLead: ['Turn screenshots or video into', '把截图或录屏变成'],
   headAction: ['hands-on practice', '能动手练的教程'],
   homeCopy: [
     'Follow the highlights, then try without them. A wrong click gives a hint. Share one offline page.',
@@ -8,14 +8,122 @@ const phrases = {
   ],
   nextRoster: ['Try exporting just 18 signups', '换个任务，试试只导出 18 人'],
   nextPoster: ['Try the sunset poster', '换个任务，做一张日落海报'],
+  tryMistake: ['What if I save now?', '现在就点「保存海报」会怎样？'],
+  startOwn: ['Use my own screenshots', '换成自己的截图制作'],
+  firstExercise: ['Make a practice question', '我也来出一道题'],
+  onePosterTitle: ['Change the poster colors', '给海报换个配色'],
+  oneRosterTitle: ['Filter the signup list', '筛选报名表'],
+  firstPick: ['Use sample answer', '用示例答案'],
+  firstRoster: ['Click “Pending 18” to set the answer.', '点图中「待确认 18」，设为正确答案。'],
+  firstPoster: ['Click “Sunset” to set the answer.', '点图中「日落」，设为正确答案。'],
+  firstRosterHint: ['Hint for “Select all”', '给「全选本页」写提示'],
+  firstPosterHint: ['Hint for “Save PNG”', '给「保存海报」写提示'],
+  firstHintHelp: [
+    'Try changing this hint. Choose Done to see it as a reader.',
+    '试着改写下面的提示，点「完成」看读者会看到什么。',
+  ],
+  firstNext: [
+    'Now explain a wrong choice, or try the question.',
+    '接下来给误点写提示，或直接试做。',
+  ],
+  firstOff: [
+    'The box misses the intended answer. Move it or click again.',
+    '这个框没选中示例答案。拖动它，或重新点选。',
+  ],
   liveTitle: ['Interactive sample', '互动示例'],
-  importFirst: ['Use my recording', '用我的录屏制作'],
+  importFirst: ['Use a recording', '用录屏制作'],
+  useShots: ['Use screenshots', '用截图制作'],
+  openLesson: ['Reopen a guide', '继续编辑互动网页'],
+  picturePaste: ['Use screenshots or paste one here', '用截图制作，也可以直接粘贴'],
+  editOriginal: ['Edit original recording', '打开原录屏'],
+  badGuide: [
+    'Choose a StepLoupe HTML guide. You can also start with PNG, JPEG or WebP images.',
+    '请选择 StepLoupe 导出的互动网页，也可以直接选 PNG、JPEG 或 WebP 截图。',
+  ],
+  badPictures: [
+    'Choose PNG, JPEG or WebP screenshots, or open a single StepLoupe HTML guide.',
+    '请选择 PNG、JPEG 或 WebP 截图，或单独打开一个 StepLoupe 互动网页。',
+  ],
+  pictureLarge: [
+    'This image or set is too large. Try smaller screenshots or fewer steps.',
+    '图片或总文件过大，请缩小截图或分批制作。',
+  ],
+  pictureImport: ['Opening screenshots…', '正在打开截图…'],
+  pictureSync: ['Your changes also appear in the editor.', '改动会同步到截图编辑区。'],
+  pictureTitle: ['Name this tutorial', '给教程起个名字'],
+  pictureLabel: ['Screenshot guide', '截图教程'],
+  pictureTitleLabel: ['Tutorial title', '教程标题'],
+  pictureAdd: ['Add screenshot', '添加截图'],
+  pictureNext: ['Next target', '标记下一步'],
+  shotFine: ['Fine-tune', '精调'],
+  picturePick: [
+    'Click the right control or drag to draw a box.',
+    '点一下正确的按钮，或拖出一个框。',
+  ],
+  pictureAdjust: ['Move the box or drag an edge to resize.', '拖框移动，拉边改大小。'],
+  picturePreview: ['Try & download', '试做并下载'],
+  picturePrivacy: [
+    'Check the full screenshot. A mask hides the same area in the download.',
+    '请检查完整截图。遮挡会直接盖住下载文件中的原图内容。',
+  ],
+  pictureReveal: [
+    'This screen appears after the last step. No target needed.',
+    '最后一步点对后显示这张图，不用选框。',
+  ],
+  asResult: ['Use as result', '设为完成画面'],
+  asStep: ['Turn into a step', '改回操作步骤'],
+  pictureMask: ['Hide details', '遮挡隐私'],
+  pictureClear: ['Remove last mask', '去掉上个遮挡'],
+  pictureMaskTip: [
+    'Drag over private details. This applies only to this screenshot.',
+    '拖框盖住隐私信息，只遮挡本张截图。',
+  ],
+  pictureCaption: ['What should the reader do?', '让读者做什么？'],
+  picturePh: ['e.g. Select only pending signups', '例如，只选中待确认的报名者'],
+  pictureMistakes: ['Explain a wrong choice', '给误点写提示'],
+  pictureMistakesSet: ['Wrong choices · {n}', '误点提示 · {n} 处'],
+  pictureBefore: ['Move earlier', '向前移'],
+  pictureAfter: ['Move later', '向后移'],
+  pictureDelete: ['Delete screenshot', '删除这张截图'],
+  pictureReplace: ['Replace', '换图'],
+  pictureDuplicate: ['Duplicate step', '复制这一步'],
+  pictureSame: [
+    'Reopen the downloaded HTML here to edit it later.',
+    '把下载的网页拖回 StepLoupe，就能继续编辑。',
+  ],
+  pictureFirst: ['Mark where the reader should click.', '先在截图上点出正确位置。'],
+  pictureHeading: ['Mark the target', '标出正确位置'],
+  pictureBox: ['Redraw', '重新框选'],
+  pictureKeyboard: [
+    'Screenshot. Click or drag to set the answer. Arrow keys move it. Shift and arrows resize it.',
+    '截图。点选或拖框设定答案，方向键移动，Shift 加方向键缩放。',
+  ],
+  pictureFallback: [
+    'This browser cannot edit this recording. You can edit the screenshots instead.',
+    '当前浏览器不能编辑这段录屏，已打开对应截图，可以继续做互动教程。',
+  ],
+  pictureDiscard: [
+    'Your current screenshot guide has unsaved changes. Open the new file?',
+    '当前截图教程还有未下载的更改，仍要打开新文件吗？',
+  ],
+  pictureHelp: [
+    'Paste or choose screenshots in order. Click the right button in each one. Drag a box for more precision.',
+    '按顺序粘贴或选择截图。每张图上点一下正确位置，或直接拖出框。',
+  ],
+  pictureHelpTwo: [
+    'Add a task and hints for common mistakes. Preview and download one HTML file. You can open the same file here to make changes.',
+    '写下要做的事，给容易点错的地方加提示。试做后下载一个 HTML 文件，想修改时把它拖回这里。',
+  ],
+  partialGuide: [
+    'Previewing just this step. Mark the remaining targets before downloading.',
+    '当前只试做这一步。标完所有步骤，就能下载整份教程。',
+  ],
   editSample: ['Edit this example', '编辑这个示例'],
   editSampleStep: ['Edit step {n}', '编辑第 {n} 步'],
   resumeProject: ['Back to my project', '回到当前项目'],
   newFileHint: [
-    'Drop a recording here. Your files stay on this device.',
-    '也可以把录屏拖到这里。文件留在本机。',
+    'Paste a screenshot or drop screenshots, a recording or a StepLoupe guide here.',
+    '可直接粘贴截图，也可拖入截图、录屏或做好的互动网页。',
   ],
   demoLoading: ['Opening the example…', '正在打开示例…'],
   demoUnavailable: [
@@ -130,8 +238,8 @@ const phrases = {
   openAs: ['Opens in', '打开时'],
   openAsLabel: ['First view for readers', '读者打开网页时的模式'],
   practiceSaving: [
-    'Opens in practice mode with the target hidden. Share the HTML file.',
-    '读者打开网页时不会看到黄框。把下载的 HTML 文件发给对方即可。',
+    'Opens with targets hidden. Drop this file back into StepLoupe to edit the screenshots.',
+    '读者打开网页时看不到黄框。想修改时，把文件拖回 StepLoupe。',
   ],
   lesson: ['Interactive guide', '互动教程'],
   movie: ['Vertical video', '竖屏视频'],
@@ -194,8 +302,8 @@ const phrases = {
     '从这一步中选取截图，不改变视频的切换时间。',
   ],
   lessonSaving: [
-    'Opens offline in a browser. Print to see all steps.',
-    '下载后用浏览器打开，可离线使用。打印时会展开所有步骤。',
+    'Opens offline. Drop the HTML file back into StepLoupe to edit its screenshots.',
+    '用浏览器离线练习。把 HTML 拖回 StepLoupe，还能继续改截图和步骤。',
   ],
   tryGuide: ['Preview guide', '从头试一遍'],
   tryHint: ['Follow along or practice', '跟着点 · 自己试'],
@@ -246,8 +354,15 @@ const phrases = {
       'Select 日落 for sunset colors',
       'Turn on the 印章 switch',
       'Click 保存海报 to save',
+      'That saves the blue poster. Pick 日落 on the left to change the colors first.',
     ],
-    ['做一张日落海报', '选「日落」配色', '打开「印章」开关', '点「保存海报」'],
+    [
+      '做一张日落海报',
+      '选「日落」配色',
+      '打开「印章」开关',
+      '点「保存海报」',
+      '现在保存会得到蓝色海报。先选左边的「日落」，换成暖色。',
+    ],
   ],
   playDemo: ['Play demo', '播放示例'],
   useOwn: ['Open my video', '用我的录屏'],
@@ -289,7 +404,7 @@ const phrases = {
   pixelHeight: ['Height', '高度'],
   pixelX: ['Left', '左边距'],
   pixelY: ['Top', '上边距'],
-  pixelBounds: ['Recording size', '原始画面'],
+  pixelBounds: ['Image size', '原始画面'],
   pixelRange: [
     '{name} must be between {min} and {max} px.',
     '{name}需在 {min} 到 {max} 像素之间。',
@@ -373,10 +488,10 @@ const phrases = {
     '当前浏览器无法播放示例。可以打开本地视频，或改用新版桌面 Chrome 或 Edge。',
   ],
   privacy: [
-    'Your video is processed in this tab. No uploads.',
-    '视频在当前浏览器处理，不上传素材。',
+    'Screenshots and recordings stay in this tab. No uploads.',
+    '截图和录屏都在本地处理，不上传。',
   ],
-  local: ['On this device', '视频不上传'],
+  local: ['On this device', '素材不上传'],
   actions: ['File and export', '文件与导出'],
   repo: ['View the open-source project on GitHub', '在 GitHub 查看开源项目'],
   changeLanguage: ['切换到中文', 'Switch to English'],
@@ -448,7 +563,7 @@ const phrases = {
   smooth: ['Smooth transitions', '平滑切换位置'],
   captions: ['Show captions', '显示步骤字幕'],
   foot: ['No uploads · No watermark', '素材留在本机 · 不加水印'],
-  drop: ['Drop your video here', '松开以导入视频'],
+  drop: ['Drop screenshots, a recording or a guide here', '松开以导入截图、录屏或互动网页'],
   close: ['Close', '关闭'],
   demoCopy: [
     [
@@ -456,12 +571,14 @@ const phrases = {
       'Pick the Sunset palette',
       'Turn on the Stamp switch',
       'Click Save PNG',
+      'That saves the blue poster. Pick Sunset on the left to change the colors first.',
     ],
     [
       '做一张日落海报',
       '点 Sunset，换成日落配色',
       '打开 Stamp，给海报盖章',
       '点 Save PNG，保存海报',
+      '现在保存会得到蓝色海报。先选左边的 Sunset，换成暖色。',
     ],
   ],
   cueNum: ['Step', '步骤'],
@@ -638,7 +755,7 @@ const phrases = {
     'Interactive lesson · Give feedback on a wrong click ↗',
     '在线跟练 · 给点错的按钮写提示 ↗',
   ],
-  guideTitle: ['Turn a recording into a tutorial', '把录屏变成教程'],
+  guideTitle: ['Make an interactive tutorial', '制作互动教程'],
   guide1: [
     'Try the example first. Click the highlighted control, then switch to Try yourself. To make a guide, open your recording and pause just before the first action.',
     '先在示例里点黄框，再切到「自己试」找出目标。自己做教程时，打开录屏，停在第一次操作之前。',
@@ -696,8 +813,8 @@ export function applyStrings() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.title =
     lang === 'zh'
-      ? 'StepLoupe · 把录屏做成互动教程和竖屏视频'
-      : 'StepLoupe · Turn recordings into interactive guides and vertical videos';
+      ? 'StepLoupe · 用截图或录屏制作互动教程'
+      : 'StepLoupe · Make interactive tutorials from screenshots or recordings';
   for (const node of document.querySelectorAll('[data-i]')) node.textContent = t(node.dataset.i);
   for (const node of document.querySelectorAll('[data-hint]')) {
     node.title = t(node.dataset.hint);

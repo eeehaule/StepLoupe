@@ -10,12 +10,12 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
-    <title>StepLoupe — Turn screen recordings into hands-on tutorials</title>
+    <title>StepLoupe — Turn screenshots or recordings into hands-on tutorials</title>
     <meta
       name="description"
       content="Build a clickable tutorial with hints for common mistakes. Readers can follow along or practice on their own in a single offline HTML file."
     />
-    <meta property="og:title" content="StepLoupe · Turn a screen recording into hands-on practice" />
+    <meta property="og:title" content="StepLoupe · Turn screenshots or recordings into hands-on practice" />
     <meta
       property="og:description"
       content="Readers follow the highlights, then try on their own. Give a different hint for each common mistake. Share one offline page."
@@ -91,14 +91,79 @@
           <p data-i="homeCopy"></p>
         </div>
         <div class="introActions">
-          <button id="editSample" class="btn"><i data-icon="edit"></i><span data-i="editSample"></span></button>
-          <button id="importFirst" class="btn primary"><i data-icon="folder"></i><span data-i="importFirst"></span></button>
+          <button id="imageFirst" class="btn primary" data-hint="picturePaste"><i data-icon="image"></i><span data-i="useShots"></span><kbd id="pasteShortcut" aria-hidden="true">Ctrl V</kbd></button>
+          <button id="importFirst" class="btn"><i data-icon="video"></i><span data-i="importFirst"></span></button>
+          <div class="reuseLine"><button id="editSample"><i data-icon="edit"></i><span data-i="editSample"></span></button><button id="reopenGuide" data-i="openLesson"></button></div>
         </div>
       </div>
       <section class="lesson" id="walkthrough" aria-live="polite" data-aria="liveTitle"></section>
       <p id="demoLoading" role="status" data-i="demoLoading"></p>
       <p id="dropNote"><i data-icon="shield"></i><span data-i="newFileHint"></span></p>
     </main>
+    <main id="pictures" hidden>
+      <div class="pictureBar">
+        <div class="picName">
+          <i data-icon="image"></i>
+          <input type="text" id="picTitle" data-aria="pictureTitleLabel" data-ph="pictureTitle" maxlength="60" autocomplete="off"/>
+        </div>
+        <div class="picHistory">
+          <button class="subtle icon" id="picUndo" data-hint="undo"><i data-icon="undo"></i></button>
+          <button class="subtle icon" id="picRedo" data-hint="redo"><i data-icon="redo"></i></button>
+        </div>
+        <button class="btn primary" id="picPreview"><i data-icon="play"></i><i data-icon="tap" hidden></i><i data-icon="next" hidden></i><span data-i="picturePreview"></span></button>
+      </div>
+      <div class="pictureStudio">
+        <section class="pictureCanvas" data-aria="pictureHeading">
+          <div class="picTools">
+            <strong id="picStep"></strong>
+            <button class="subtle" id="picBox" data-hint="pictureBox" aria-pressed="false"><i data-icon="rect"></i><span data-i="pictureBox"></span></button>
+            <button class="subtle" id="picFine" data-hint="precise" hidden><i data-icon="zoom"></i><span data-i="shotFine"></span></button>
+            <button class="subtle" id="picMask" data-hint="pictureMask" aria-pressed="false"><i data-icon="mask"></i><span data-i="pictureMask"></span></button>
+            <button class="subtle" id="picReplace" data-hint="pictureReplace"><i data-icon="image"></i><span data-i="pictureReplace"></span></button>
+          </div>
+          <div class="picMat">
+            <div id="picSurface" tabindex="0" role="group" data-aria="pictureKeyboard">
+              <img id="picBase" draggable="false" alt=""/>
+              <div class="picMasks" id="picMasks" aria-hidden="true"></div>
+              <div class="drawing" id="picDraft" hidden></div>
+            </div>
+          </div>
+          <div class="picAdvice"><span id="picHelp" role="status"></span>
+            <span id="picSize" dir="ltr" hidden></span>
+            <button id="picClear" class="subtle" hidden><i data-icon="undo"></i><span data-i="pictureClear"></span></button>
+          </div>
+        </section>
+        <section class="picInspector" data-aria="pictureLabel">
+          <div id="picFields">
+            <label for="picCaption" data-i="pictureCaption"></label>
+            <input type="text" id="picCaption" data-ph="picturePh" autocomplete="off" maxlength="96"/>
+            <div id="picPrompt"><i data-icon="tap"></i><span data-i="pictureFirst"></span></div>
+            <button id="picCrop" class="sampleCrop" hidden><canvas aria-hidden="true"></canvas><span data-i="testStep"></span><i data-icon="play"></i></button>
+            <button id="picMistakes" class="btn"><i data-icon="help"></i><span></span></button>
+            <div id="picNotes"></div>
+          </div>
+          <div class="picMeta">
+            <button id="picRecording" class="subtle" hidden><i data-icon="video"></i><span data-i="editOriginal"></span></button>
+            <button id="picResult" class="subtle" hidden><i data-icon="check"></i><span></span></button>
+            <p id="picReturn" data-i="pictureSame"></p>
+            <button id="picUseAnswer" class="subtle" data-i="firstPick" hidden></button>
+          </div>
+        </section>
+        <div class="picRail">
+          <div class="picThumbs" id="picThumbs" role="group" data-aria="lessonIndex"></div>
+          <button id="picAdd" class="btn"><i data-icon="add"></i><span data-i="pictureAdd"></span></button>
+        </div>
+        <div class="picManage">
+          <button id="picBefore" class="icon subtle" data-hint="pictureBefore"><i data-icon="prev"></i></button>
+          <button id="picAfter" class="icon subtle" data-hint="pictureAfter"><i data-icon="next"></i></button>
+          <button id="picDuplicate" class="icon subtle" data-hint="pictureDuplicate"><i data-icon="duo"></i></button>
+          <button id="picDelete" class="icon subtle" data-hint="pictureDelete"><i data-icon="trash"></i></button>
+        </div>
+      </div>
+      <p class="picBottom"><i data-icon="shield"></i><span data-i="picturePrivacy"></span></p>
+    </main>
+    <input id="imageInput" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden />
+    <input id="guideInput" type="file" accept=".html,.htm,text/html" hidden />
     <main class="wrapper" id="editor">
       <div id="smallTabs" class="switch" role="group" data-aria="workspace">
         <button id="showEdit" aria-pressed="true">
@@ -461,6 +526,13 @@
       >StepLoupe runs locally. Enable JavaScript in your browser. 请启用 JavaScript
       后使用。</noscript
     >
+    <script id="stills" type="application/json">/*STILLS*/</script>
+    <script id="notices" type="text/plain">
+      /*NOTICES*/
+    </script>
+    <script>
+      /*APP*/
+    </script>
     <script id="sample" type="application/octet-stream">
       /*SAMPLE*/
     </script>
@@ -472,12 +544,6 @@
     </script>
     <script id="rosterEn" type="application/octet-stream">
       /*ROSTER*/
-    </script>
-    <script id="notices" type="text/plain">
-      /*NOTICES*/
-    </script>
-    <script>
-      /*APP*/
     </script>
   </body>
 </html>

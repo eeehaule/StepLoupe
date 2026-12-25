@@ -29,13 +29,16 @@ page.on('request', (r) => {
 });
 page.on('pageerror', (e) => errors.push(e.message));
 const $ = (s) => page.locator(s + ':visible');
-const { mark, click, move, target, hold, end, gif } = await recorder(page, dir, { touch, proof });
+const { mark, click, move, hold, end, gif } = await recorder(page, dir, { touch, proof });
 try {
   await page.context().setOffline(true);
   await page.goto(pathToFileURL(resolve('docs/index.html')).href + '?lang=' + lang);
   await $('.lessonSpot').waitFor();
   await mark('start');
   await hold(16);
+  await click('.guidedTarget', 24);
+  assert.match(await $('.guidedReason').innerText(), /blue poster|蓝色海报/);
+  await mark('early-save');
   await click('#rosterTask', 14);
   await $('.practiceHit').waitFor();
   await mark('task');
@@ -73,36 +76,22 @@ try {
   await click('.practiceHit', 27);
   await $('.outcome').waitFor();
   await mark('done');
-  await click('#otherTask', 11);
-  await $('.lessonSpot').waitFor();
-  await click('.lessonSpot', 13);
   await mark('edit');
-  await click('#editSample', 0);
-  await $('#film[data-ready]').waitFor();
-  await $('.cueImage[data-ready]').first().waitFor();
-  assert.match(await $('#caption').inputValue(), /Stamp|印章/);
-  await hold(19);
-  await mark('step-2');
-  if (touch) {
-    await click('#tryGuide', 8);
-    await click('.lessonSpot', 16);
-    await click('.practiceStart', 10);
-  } else {
-    const point = await target('[data-corner=w]');
-    await move(point, 11);
-    await page.mouse.down();
-    await hold(4, true);
-    await move({ x: point.x + 54, y: point.y }, 13);
-    await page.mouse.up();
-    await hold(12);
-    await mark('reframe');
-    await click('#testStep', 0);
-  }
-  await $('.practiceHit').waitFor();
-  await hold(12);
-  await click('.lessonOutside.trialOnly', 16, 0.91, 0.05);
-  await click('#explainHere', 12);
-  const message = zh ? '先打开印章，再保存海报。' : 'Turn on the stamp before saving.';
+  await click('#useExampleImages', 0);
+  await $('#picPrompt').waitFor();
+  await $('#picBase').evaluate((img) => img.decode());
+  await hold(25);
+  await mark('start-question');
+  await click('#picSurface', 22, 0.46, 0.345);
+  await $('#picMistakes.primary').waitFor();
+  await mark('answer');
+  await click('#picMistakes', 20);
+  await $('#areaText').waitFor();
+  assert.match(await $('#areaText').inputValue(), /110/);
+  await click('#areaText', 4);
+  const message = zh
+    ? '先筛选，再全选。否则会多选 110 人。'
+    : 'Filter first or you will select 110 extra people.';
   for (let i = 1; i <= message.length; i++) {
     await $('#areaText').fill(message.slice(0, i));
     await hold(zh ? 2 : 1);
@@ -120,17 +109,24 @@ try {
   assert(!/<script|<video|https?:/i.test(await readFile(file, 'utf8')));
   await mark('download');
   await page.goto(pathToFileURL(file).href);
-  await $('.lessonSpot').waitFor();
-  await hold(14);
-  await click('.lessonSpot', 12);
-  await click('.practiceStart', 12);
-  await click('.misTarget', 25);
+  await $('.practiceHit').waitFor();
+  await hold(16);
+  await click('.misTarget', 31);
   assert.equal(await $('.wrongClue').innerText(), message);
   await mark('replay');
-  await click('.practiceHit', 14);
-  await click('.practiceHit', 28);
+  await click('.practiceHit', 25);
   await $('.outcome').waitFor();
   await mark('finished');
+  await page.goto(pathToFileURL(resolve('docs/index.html')).href + '?lang=' + lang);
+  await $('.lessonSpot').waitFor();
+  await hold(11);
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), click('#reopenGuide', 8)]);
+  await picker.setFiles(file);
+  await $('.picNote').waitFor();
+  await hold(20);
+  await click('.picNote', 20);
+  assert.equal(await $('#areaText').inputValue(), message);
+  await mark('reopened');
   assert.deepEqual(errors, []);
 } finally {
   await end();
@@ -139,5 +135,5 @@ try {
 if (!touch) {
   const suffix = zh ? '-zh' : '';
   gif('assets/preview' + suffix + '.gif', 'start', 'done');
-  gif('assets/editor' + suffix + '.gif', 'edit', 'download');
+  gif('assets/editor' + suffix + '.gif', 'edit', 'finished');
 }

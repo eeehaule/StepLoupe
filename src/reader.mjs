@@ -3,7 +3,8 @@ import { element } from './ui.mjs';
 
 const span = (cls, textContent = '') => element('span', cls, { textContent });
 const address = (i, mode) => mode + '-' + (i + 1);
-export const choiceIndex = (mode) => (/^choice[1-3]$/.test(mode) ? Number(mode.at(-1)) - 1 : -1);
+export const choiceIndex = (mode) =>
+  /^(?:choice|why)[1-3]$/.test(mode) ? Number(mode.at(-1)) - 1 : -1;
 export const isMiss = (mode) => mode === 'retry' || mode === 'miss' || choiceIndex(mode) !== -1;
 function link(i, cls, caption = '', mode = 'step') {
   const a = element('a', cls, { textContent: caption });
@@ -15,7 +16,9 @@ function link(i, cls, caption = '', mode = 'step') {
 // selects both the page and the feedback. In the editor, use the same links
 // without navigating away from the open project.
 export function readerPosition(a, count) {
-  const match = /^#(step|miss|practice|retry|hint|choice[1-3])-(\d+)$/.exec(a.getAttribute('href'));
+  const match = /^#(step|miss|practice|retry|hint|choice[1-3]|why[1-3])-(\d+)$/.exec(
+    a.getAttribute('href')
+  );
   if (!match) return;
   const index = Number(match[2]) - 1;
   if (index >= 0 && index <= count + Number(count > 1)) return { index, mode: match[1] };
@@ -32,6 +35,7 @@ function addStates(page, i, mode, standalone, slide) {
   slide?.mistakes?.forEach((_, j) => {
     const name = 'choice' + (j + 1);
     states[name] = 'training mistake targeted ' + name;
+    states['why' + (j + 1)] = 'mistake targeted ' + name;
   });
   for (const [key, cls] of Object.entries(states)) {
     const mark = span('readerAnchor ' + cls);
@@ -92,7 +96,8 @@ function skin(guide, i, standalone, mode) {
 }
 
 export function pageFor(guide, i, standalone = false, mode = 'step') {
-  const { slides, title, aspect } = guide;
+  const { slides, title } = guide;
+  const aspect = slides[i]?.aspect || guide.aspect;
   const n = slides.length;
   const page = skin(guide, i, standalone, mode);
   const heading = (caption) =>
@@ -207,7 +212,10 @@ export function pageFor(guide, i, standalone = false, mode = 'step') {
       width: area.w * 100 + '%',
       height: area.h * 100 + '%',
     });
-    map.append(wrong);
+    const guided = wrong.cloneNode(false);
+    guided.className = 'guidedTarget guidedOnly reply' + (j + 1);
+    guided.setAttribute('href', '#why' + (j + 1) + '-' + (i + 1));
+    map.append(wrong, guided);
   }
   map.append(spot, hit, alert);
   const aside = element('div', 'lessonAside');
@@ -226,12 +234,19 @@ export function pageFor(guide, i, standalone = false, mode = 'step') {
   viewport.append(map);
   const panNote = span('panNote', t('panScreenshot'));
   const help = element('div', 'guideTip guidedOnly');
-  help.append(span('normalTip', t('followHelp')), span('wrongTip', t('guidedMiss')));
+  const guidedMiss = span('wrongTip');
+  guidedMiss.append(span('guidedFallback', t('guidedMiss')));
+  slide.mistakes?.forEach((area, j) =>
+    guidedMiss.append(span('guidedReason reply' + (j + 1), area.text))
+  );
+  help.append(span('normalTip', t('followHelp')), guidedMiss);
   const trial = element('div', 'trialActions trialOnly');
   const message = element('div', 'trialMessage');
   const miss = span('wrongTip');
   const clue = span('wrongClue');
-  clue.append(span('defaultClue', slide.clue || locationClue(box)));
+  const defaultClue = span('defaultClue', slide.clue || locationClue(box));
+  if (!slide.clue) defaultClue.dataset.auto = '';
+  clue.append(defaultClue);
   slide.mistakes?.forEach((area, j) =>
     clue.append(span('specificClue reply' + (j + 1), area.text))
   );
