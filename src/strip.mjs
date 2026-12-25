@@ -26,6 +26,65 @@ export function paintCrop(canvas, image, project, cue, layout = project.layout) 
   ctx.restore();
 }
 
+// A small, fixed budget of overview frames, independent of clip duration or
+// step count. Only masked composites are ever attached to the page.
+export function createFilm(canvas, getProject) {
+  let job;
+  function paint(target = canvas) {
+    const project = getProject();
+    if (!job || !project) return;
+    const slots = Math.min(job.frames.length, Math.max(3, Math.round(target.clientWidth / 51)));
+    target.width = slots * 106;
+    const { width, height } = target;
+    const ctx = target.getContext('2d', { alpha: false });
+    ctx.fillStyle = '#dbe2e4';
+    ctx.fillRect(0, 0, width, height);
+    const tile = document.createElement('canvas');
+    tile.width = Math.round(width / slots);
+    tile.height = height;
+    for (let i = 0; i < slots; i++) {
+      const frame = job.frames[Math.floor(((i + 0.5) / slots) * job.frames.length)];
+      if (!frame) continue;
+      paintCrop(tile, frame, project, null, 'overview');
+      ctx.drawImage(tile, Math.round((i * width) / slots), 0);
+    }
+  }
+  async function reset(file, meta) {
+    job = null;
+    delete canvas.dataset.ready;
+    canvas.getContext('2d', { alpha: false }).clearRect(0, 0, canvas.width, canvas.height);
+    if (!meta.canDecode) return;
+    const current = { frames: new Array(12) };
+    job = current;
+    let reader;
+    try {
+      reader = await openThumbnails(file, meta, 168);
+      for (let i = 0; i < current.frames.length && job === current; i++) {
+        const frame = await reader.at((meta.duration * (i + 0.5)) / current.frames.length);
+        if (!frame || job !== current) return;
+        const copy = document.createElement('canvas');
+        copy.width = frame.width;
+        copy.height = frame.height;
+        copy.getContext('2d', { alpha: false }).drawImage(frame, 0, 0);
+        current.frames[i] = copy;
+      }
+      if (current === job) {
+        paint();
+        canvas.dataset.ready = 'true';
+        canvas.dispatchEvent(new Event('filmready'));
+      }
+    } catch {
+      // Seeking and the active interval still work on native-only decoders.
+    } finally {
+      reader?.close();
+    }
+  }
+  new ResizeObserver(() => {
+    if (canvas.clientWidth && canvas.dataset.ready) paint();
+  }).observe(canvas);
+  return { reset, paint };
+}
+
 export function createStrip(host, getProject) {
   let current = null;
   const visible = new Set();

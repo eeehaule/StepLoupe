@@ -57,7 +57,7 @@
           ><i data-icon="shield"></i><span data-i="local"></span
         ></span>
         <div class="entry">
-          <strong data-i="compactPurpose"></strong>
+          <strong id="compactSource" data-i="compactPurpose"></strong>
           <a
             class="gh subtle"
             href="https://github.com/eeehaule/StepLoupe"
@@ -116,9 +116,6 @@
               </button>
             </div>
           </div>
-          <div class="guideLine" id="instruction">
-            <i data-icon="pointer"></i><span id="pickHelp"></span>
-          </div>
           <div id="board">
             <div id="stage" tabindex="0" role="group" data-aria="stage" aria-describedby="pickHelp">
               <div id="holder"></div>
@@ -128,7 +125,9 @@
                 <span class="grip ne" data-corner="ne"></span>
                 <span class="grip sw" data-corner="sw"></span>
                 <span class="grip se" data-corner="se"></span>
-                <span class="gripLabel"><i data-icon="move"></i><span id="boxScale"></span></span>
+                <span class="gripLabel"
+                  ><i data-icon="move"></i><span id="boxScale"></span><b id="boxStep"></b
+                ></span>
               </div>
               <div id="drawRect" class="drawing" aria-hidden="true" hidden></div>
             </div>
@@ -168,14 +167,14 @@
           </div>
           <button id="monitor" data-hint="preview">
             <span class="monitorHeading"
-              ><i data-icon="zoom"></i><span id="monitorStep"></span
+              ><i data-icon="zoom"></i><span id="monitorStep"></span><span id="touchTip"></span
             ></span>
             <canvas id="previewCrop" width="420" height="228" aria-hidden="true"></canvas>
-            <span class="goFull"><i data-icon="phone"></i><i data-icon="next"></i></span>
+            <span class="goFull"><span data-i="seeResult"></span><i data-icon="next"></i></span>
           </button>
           <div class="sourcefoot">
             <div class="zoom">
-              <label for="zoom" data-i="zoom"></label>
+              <i data-icon="zoom" aria-hidden="true"></i>
               <button id="zoomOut" class="icon subtle" data-hint="zoomOut">
                 <i data-icon="minus"></i>
               </button>
@@ -185,6 +184,7 @@
               </button>
               <output id="scale" for="zoom">4×</output>
             </div>
+            <div id="instruction"><i data-icon="pointer"></i><span id="pickHelp"></span></div>
             <div class="tools">
               <button class="icon subtle" id="undo" data-hint="undo" disabled>
                 <i data-icon="undo"></i>
@@ -200,13 +200,18 @@
           </div>
           <div class="scrub">
             <button id="play" class="play icon" data-hint="play"><i data-icon="play"></i></button>
-            <span class="clock" id="time">00:00.00</span>
+            <div class="clockPair">
+              <span class="clock" id="time">00:00.00</span>
+              <span class="clock total" id="duration">00:09.50</span>
+            </div>
             <div id="ruler">
               <div class="track">
-                <div id="progress"></div>
+                <canvas id="film" width="1200" height="60" aria-hidden="true"></canvas>
                 <div id="activeRange"></div>
                 <div id="ticks" aria-hidden="true"></div>
+                <div id="progress"></div>
               </div>
+              <span id="hoverTime" class="clock" aria-hidden="true" hidden></span>
               <input
                 id="seek"
                 type="range"
@@ -219,7 +224,6 @@
               <div id="marks"></div>
               <button id="placeStep" data-hint="confirmStep" hidden><i data-icon="add"></i></button>
             </div>
-            <span class="clock total" id="duration">00:09.50</span>
             <button id="mute" class="subtle icon" data-hint="mute"><i data-icon="mute"></i></button>
           </div>
         </section>
@@ -234,6 +238,7 @@
                 <i data-icon="next"></i>
               </button>
             </div>
+            <button id="captionsOffTag" class="subtle" data-i="unmuteCaptions" hidden></button>
             <span class="hint" id="nextHint" role="status"></span>
             <button id="cancelInsert" class="subtle icon" data-hint="cancel" hidden>
               <i data-icon="close"></i>

@@ -25,6 +25,10 @@ export function button(title, name, cls = 'btn', handler) {
   return btn;
 }
 let toastTimer;
+export function clearToast() {
+  clearTimeout(toastTimer);
+  $('toast').hidden = true;
+}
 export function toast(message, error = false, timeout = 3900) {
   clearTimeout(toastTimer);
   const el = $('toast');
@@ -71,17 +75,18 @@ $('panel').onclick = (e) => {
   if (e.clientY < r.top || e.clientX < r.left || e.clientY > r.bottom || e.clientX > r.right)
     closeModal();
 };
-export function ask(message) {
+export function ask(message, nextFile = '') {
   return new Promise((resolve) => {
     modal(
-      t('project'),
+      t(nextFile ? 'openNext' : 'project'),
       '<p id="askText"></p><div class="dialogActions"><button id="decline" class="btn">' +
         t('cancel') +
         '</button><button id="accept" class="btn primary">' +
-        t('leave') +
+        t(nextFile ? 'openAnyway' : 'leave') +
         '</button></div>'
     );
     text('askText', message);
+    if (nextFile) $('askText').before(element('bdi', 'nextFile', { textContent: nextFile }));
     let accepted = false;
     $('panel').addEventListener('close', () => resolve(accepted), { once: true });
     on('decline', closeModal);

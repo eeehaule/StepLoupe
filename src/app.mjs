@@ -6,6 +6,7 @@ import {
   text,
   on,
   toast,
+  clearToast,
   element,
   button,
   ask,
@@ -36,7 +37,7 @@ import {
 import { markerSlots, dragTime } from './timeline.mjs';
 import { bindSurface, showFrame, showDrawing } from './surface.mjs';
 import { MIN_ZOOM, MAX_ZOOM } from './framing.mjs';
-import { createStrip, paintCrop } from './strip.mjs';
+import { createFilm, createStrip, paintCrop } from './strip.mjs';
 import { makeRenderer, maskLayer } from './render.mjs';
 import { inspect, fail } from './media.mjs';
 import { projectFiles, exportDialog, suggestSteps, expandPreview } from './panels.mjs';
@@ -50,11 +51,13 @@ let media = null,
   p = null,
   isDemo = false,
   loading = false,
+  savedState = '',
   dirty = false;
 let selected = 0,
   maskMode = false,
   boxMode = false,
   choosingTime = false,
+  insertionStart = 0,
   compare = false,
   markerDrag = null,
   edits = new History();
@@ -66,8 +69,10 @@ const canEdit = () => !!p && !loading;
 const bySel = (sel) => document.querySelectorAll(sel);
 const clone = () => structuredClone(p);
 const strip = createStrip($('cues'), () => p);
+const film = createFilm($('film'), () => p);
 const mobile = window.matchMedia('(max-width:900px)');
 function showPreview(value) {
+  if (value && choosingTime) setInsertion(false);
   $('editor').classList.toggle('isPreview', value);
   $('showEdit').setAttribute('aria-pressed', String(!value));
   $('showPreview').setAttribute('aria-pressed', String(value));
@@ -85,7 +90,7 @@ function showChange() {
   $('project').dataset.dirty = String(dirty);
 }
 function commit(before) {
-  if (edits.push(before, p)) dirty = true;
+  if (edits.push(before, p)) dirty = JSON.stringify(p) !== savedState;
   showChange();
 }
 function startInput(id) {
@@ -111,6 +116,8 @@ function modify(fn, rebuild = false) {
 }
 function restore(redo = false) {
   if (!canEdit()) return;
+  clearToast();
+  if (choosingTime) cancelInsertion();
   finishInput();
   pause();
   const restored = redo ? edits.redo(p) : edits.undo(p);
@@ -123,7 +130,7 @@ function restore(redo = false) {
     p.cues.every((c, i) => i === selected || c.t === restored.cues[i].t);
   p = restored;
   if (followCut) seek(p.cues[selected].t);
-  dirty = true;
+  dirty = JSON.stringify(p) !== savedState;
   selected = activeIndex(p.cues, now());
   syncAll();
 }
@@ -159,10 +166,14 @@ function disposeVideo(video) {
 }
 async function loadFile(source, demo = false) {
   if (loading || !source) return;
+  clearToast();
+  surface.cancel();
+  cancelMarker();
   finishInput();
   pause();
-  if (dirty && !(await ask(t('unsaved')))) return;
+  if (dirty && !(await ask(t(isDemo ? 'discardDemo' : 'discardFile'), source.name))) return;
   loading = true;
+  $('editor').inert = true;
   $('loading').hidden = false;
   $('startBlank').hidden = true;
   const next = document.createElement('video');
@@ -212,6 +223,8 @@ async function loadFile(source, demo = false) {
     boxMode = choosingTime = false;
     isDemo = demo;
     p = makeProject(meta, sampleCopy(), currentLanguage());
+    savedState = JSON.stringify(p);
+    film.reset(file, meta);
     selected = 0;
     compare = false;
     maskMode = false;
@@ -245,12 +258,14 @@ async function loadFile(source, demo = false) {
     showPreview(false);
     resizeStage();
     syncAll();
+    if (!demo && mobile.matches) window.scrollTo(0, 0);
     if (!meta.canDecode) warn('noDecode');
   } catch (err) {
     if (media !== next) disposeVideo(next);
     warn(err.code === 'tooLarge' ? 'tooLarge' : 'badVideo');
   } finally {
     loading = false;
+    $('editor').inert = false;
     $('loading').hidden = true;
     $('startBlank').hidden = !!p;
     if (!p) $('open').focus();
@@ -379,7 +394,7 @@ function draw() {
   for (const id of ['seek', 'seekMobile', 'lightSeek']) if ($(id)) $(id).value = String(time);
   text('time', timecode(time, true));
   text('tMobile', timecode(time, true));
-  $('progress').style.width = clamp((time / meta.duration) * 100, 0, 100) + '%';
+  $('progress').style.left = clamp((time / meta.duration) * 100, 0, 100) + '%';
 }
 function select(index) {
   selected = clamp(index, 0, p.cues.length - 1);
@@ -395,6 +410,7 @@ function select(index) {
   $('nextCue').disabled = selected === p.cues.length - 1;
   text('count', selected + 1 + ' / ' + p.cues.length);
   text('monitorStep', t('stepNumber').replace('{n}', selected + 1));
+  text('boxStep', $('monitorStep').textContent);
   updateRange();
   syncZoom();
   revealStep(selected);
@@ -407,17 +423,17 @@ function updateRange() {
   arrangeMarkers();
 }
 function arrangeMarkers() {
-  if (!p || !$('ruler').offsetWidth) return;
+  if (!p) return;
+  const time = now(),
+    valid = canAddCue(p, time);
+  syncPlacement(time, valid);
+  if (!$('ruler').offsetWidth) return;
   const gap = p.cues.length >= 100 ? 40 : mobile.matches ? 29 : 30;
   const width = $('ruler').clientWidth;
   const slots = markerSlots(p.cues, selected, meta.duration, width, gap);
-  const time = now(),
-    valid = choosingTime && canAddCue(p, time);
-  $('newStep').disabled = choosingTime && !valid;
-  $('placeStep').hidden = !valid;
-  if (valid) $('placeStep').style.left = (time / meta.duration) * 100 + '%';
   for (const [index, mark] of Array.from($('marks').children).entries()) {
-    const reserved = valid && (Math.abs(p.cues[index].t - time) / meta.duration) * width < gap;
+    const reserved =
+      choosingTime && valid && (Math.abs(p.cues[index].t - time) / meta.duration) * width < gap;
     mark.hidden = !slots.has(index) || reserved;
     if ($('ticks').children[index]) $('ticks').children[index].style.left = mark.style.left;
   }
@@ -433,6 +449,7 @@ function syncZoom() {
   if (power) power.textContent = value;
 }
 function jump(i) {
+  if (choosingTime) setInsertion(false);
   finishInput();
   seek(p.cues[i].t);
   revealStep(i);
@@ -510,6 +527,7 @@ function drawList() {
     label(field, t('cueText') + ' ' + no);
     let originalCaption;
     field.onfocus = () => {
+      if (choosingTime) setInsertion(false);
       originalCaption = step.text;
       if (selected !== i) jump(i);
       else pause();
@@ -531,6 +549,7 @@ function drawList() {
     };
     const power = element('span', 'x', { textContent: step.z.toFixed(1) + '×' });
     const remove = button('', 'trash', 'remove subtle icon', () => {
+      if (choosingTime) setInsertion(false);
       pause();
       modify(() => {
         deleteCue(p, i);
@@ -555,6 +574,7 @@ function drawList() {
     markers.append(mark);
   });
   $('cues').replaceChildren(items);
+  $('cues').classList.toggle('single', p.cues.length === 1);
   $('marks').replaceChildren(markers);
   $('ticks').replaceChildren(...p.cues.map(() => element('i')));
   strip.mount();
@@ -573,6 +593,7 @@ function cancelMarker() {
 function bindMarker(mark, i, stamp) {
   mark.onpointerdown = (e) => {
     if (e.button !== 0 || !canEdit() || markerDrag || surface.active || !e.isPrimary) return;
+    if (choosingTime) setInsertion(false);
     pause();
     finishInput();
     mark.setPointerCapture(e.pointerId);
@@ -612,6 +633,62 @@ function bindMarker(mark, i, stamp) {
     if (markerDrag?.id === e.pointerId && markerDrag.mark === mark) cancelMarker();
   };
 }
+function syncPlacement(time, valid) {
+  const ready = choosingTime && valid;
+  const single = !isDemo && p.cues.length === 1;
+  $('newStep').disabled = choosingTime && !valid;
+  $('placeStep').hidden = !ready;
+  if (ready) $('placeStep').style.left = (time / meta.duration) * 100 + '%';
+  $('editor').classList.toggle('readyToPlace', ready);
+  const add = choosingTime ? 'confirmStep' : single ? 'firstAction' : 'add';
+  $('newStep').querySelector('span').textContent = t(add);
+  label($('newStep'), t(add === 'add' ? 'addTip' : add));
+  $('captionsOffTag').hidden = choosingTime || p.captions;
+  const action = maskMode
+    ? 'hideStart'
+    : boxMode
+      ? 'drawHint'
+      : choosingTime
+        ? ready
+          ? 'placeNow'
+          : 'pickFrame'
+        : compare
+          ? 'viewComparison'
+          : p.layout === 'overview'
+            ? 'viewFull'
+            : single
+              ? 'pointFirst'
+              : 'moveBox';
+  text('pickHelp', t(action));
+  text(
+    'touchTip',
+    maskMode || compare || p.layout === 'overview'
+      ? ''
+      : t(
+          boxMode
+            ? 'drawTouch'
+            : choosingTime
+              ? ready
+                ? 'placeTouch'
+                : 'chooseTouch'
+              : single
+                ? 'pointTouch'
+                : 'moveTouch'
+        )
+  );
+  const hint = ready
+    ? t('readyTime').replace('{time}', timecode(time, true))
+    : t(
+        choosingTime
+          ? mobile.matches
+            ? 'selectTimeMobile'
+            : 'selectTime'
+          : maskMode
+            ? 'maskPlace'
+            : 'addNext'
+      );
+  if ($('nextHint').textContent !== hint) text('nextHint', hint);
+}
 function syncGuidance() {
   if (!p) return;
   $('pointTool').setAttribute('aria-pressed', String(!maskMode && !boxMode));
@@ -622,26 +699,6 @@ function syncGuidance() {
   $('editor').classList.toggle('inserting', choosingTime);
   $('cancelInsert').hidden = !choosingTime;
   arrangeMarkers();
-  $('newStep').querySelector('span').textContent = t(choosingTime ? 'confirmStep' : 'add');
-  label($('newStep'), t(choosingTime ? 'confirmStep' : 'addTip'));
-  text(
-    'pickHelp',
-    t(maskMode ? 'hideStart' : boxMode ? 'drawHint' : mobile.matches ? 'touchPlace' : 'pointHint')
-  );
-  text(
-    'nextHint',
-    t(
-      choosingTime
-        ? mobile.matches
-          ? 'selectTimeMobile'
-          : 'selectTime'
-        : maskMode
-          ? 'maskPlace'
-          : mobile.matches
-            ? 'touchHint'
-            : 'shiftHint'
-    )
-  );
   text(
     'viewHelp',
     t(
@@ -677,6 +734,13 @@ function syncAll() {
   text('filename', file.name);
   $('filename').title = file.name;
   $('demo').hidden = !isDemo;
+  text('compactSource', isDemo ? t('compactPurpose') : file.name);
+  $('compactSource').title = isDemo ? '' : file.name;
+  $('open').classList.toggle('primary', isDemo);
+  $('export').classList.toggle('primary', !isDemo);
+  $('open').querySelector('[data-i="open"]').textContent = t(isDemo ? 'useOwn' : 'open');
+  label($('open'), t(isDemo ? 'useOwn' : 'open'));
+  film.paint();
   $('title').value = p.title;
   $('smooth').checked = p.smooth;
   $('captions').checked = p.captions;
@@ -802,9 +866,14 @@ function setTool(tool) {
   syncMasks();
 }
 function setInsertion(active) {
+  if (active && !choosingTime) insertionStart = now();
   choosingTime = active;
   syncGuidance();
   if (active) $('seek').focus({ preventScroll: true });
+}
+function cancelInsertion() {
+  setInsertion(false);
+  seek(insertionStart);
 }
 function startStep() {
   if (!canEdit() || surface.active) return;
@@ -862,7 +931,6 @@ function insertStep(point) {
   if (p.layout !== before.layout) syncAll();
   else drawList();
   jump(idx);
-  toast(t('added'));
 }
 function keydown(e) {
   if (e.key === 'Escape' && !$('panel').open && !e.isComposing && !e.defaultPrevented) {
@@ -874,7 +942,13 @@ function keydown(e) {
       surface.cancel();
       return;
     }
-    if (choosingTime || (boxMode && !e.target.closest('input'))) {
+    if (choosingTime) {
+      e.preventDefault();
+      cancelInsertion();
+      $('newStep').focus({ preventScroll: true });
+      return;
+    }
+    if (boxMode && !e.target.closest('input')) {
       e.preventDefault();
       setTool('move');
       return;
@@ -919,6 +993,7 @@ function api() {
     meta,
     media,
     sampleCopy,
+    paintFilm: film.paint,
     now,
     seek,
     togglePlay,
@@ -932,6 +1007,7 @@ function api() {
       draw();
     },
     saved: () => {
+      savedState = JSON.stringify(p);
       dirty = false;
       showChange();
     },
@@ -953,6 +1029,7 @@ function action(fn) {
       if (!loading) warn('noVideo');
       return;
     }
+    if (choosingTime) setInsertion(false);
     finishInput();
     pause();
     fn(api());
@@ -979,6 +1056,7 @@ function start() {
         const i = old.indexOf(c.text);
         if (i > 0) c.text = updated[i];
       }
+      if (!dirty) savedState = JSON.stringify(p);
     }
     syncAll();
   });
@@ -1001,6 +1079,22 @@ function start() {
   });
   on('showEdit', () => showPreview(false));
   on('showPreview', () => showPreview(true));
+  const rail = $('seek');
+  const hover = $('hoverTime');
+  rail.onpointermove = (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons || !canEdit()) {
+      hover.hidden = true;
+      return;
+    }
+    const r = $('ruler').getBoundingClientRect();
+    const x = clamp(e.clientX - r.left, 0, r.width);
+    hover.textContent = timecode((x / r.width) * meta.duration, true);
+    hover.style.left = clamp(x, 36, r.width - 36) + 'px';
+    hover.hidden = false;
+  };
+  rail.onpointerleave = rail.onpointerdown = () => {
+    hover.hidden = true;
+  };
   for (const id of ['play', 'playMobile', 'screen']) on(id, togglePlay);
   for (const id of ['seek', 'seekMobile']) {
     $(id).oninput = (e) => {
@@ -1026,6 +1120,7 @@ function start() {
     }
   });
   on('newStep', startStep);
+  on('captionsOffTag', () => $('captions').click());
   on('placeStep', () => {
     if (choosingTime && canAddCue(p, now())) {
       startStep();
@@ -1033,7 +1128,7 @@ function start() {
     }
   });
   on('cancelInsert', () => {
-    setInsertion(false);
+    cancelInsertion();
     $('newStep').focus();
   });
   on('pointTool', () => {
@@ -1117,6 +1212,7 @@ function start() {
         modify(() => {
           p[k] = e.target.checked;
         });
+      if (k === 'captions') syncGuidance();
     };
   for (const el of bySel('[data-layout]'))
     el.onclick = () => {

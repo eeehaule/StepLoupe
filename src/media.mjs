@@ -63,11 +63,11 @@ export async function inspect(file) {
 
 // A separate, small decoder keeps thumbnail seeks off the playback element.
 // Only the local Blob is opened. The caller owns the lifetime of the input.
-export async function openThumbnails(file, meta) {
+export async function openThumbnails(file, meta, maxEdge = 960) {
   const input = openInput(file);
   try {
     const video = await input.getPrimaryVideoTrack();
-    const k = Math.min(1, 960 / Math.max(meta.width, meta.height));
+    const k = Math.min(1, maxEdge / Math.max(meta.width, meta.height));
     const sink = new CanvasSink(video, {
       width: Math.max(1, Math.round(meta.width * k)),
       height: Math.max(1, Math.round(meta.height * k)),

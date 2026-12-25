@@ -10,10 +10,10 @@ The [9.5-second recording](assets/fieldprint.mp4) is on the left. The video on t
 
 ## Try it
 
-1. [Open the editor](https://eeehaule.github.io/StepLoupe/?lang=en) and select **Play demo**. Watch the box move from Sunset to Stamp to Save PNG. Choose **Open video** to bring in your own recording.
+1. [Open the editor](https://eeehaule.github.io/StepLoupe/?lang=en) and select **Play demo**. Watch the box move from Sunset to Stamp to Save PNG. Choose **Open my video** to bring in your own recording.
 2. Click a thumbnail to jump to that step. Drag the yellow box to move it or pull a corner to resize it. **Draw box** lets you frame an area in one drag. On a touch screen, spread two fingers to zoom in.
-3. Move the playhead to the next action. Choose **Add step**, select the target, then edit the caption in the new step. Drag a number on the timeline to change its start time.
-4. Select **Export**, set the time range and choose **Create video**. Check the result and choose **Download video**. A recent desktop Chrome or Edge works best for video export.
+3. Choose **Add step** at a numbered cut, pick a frame on the timeline and click the next target in the recording. Press Escape to cancel. Drag a number to change a step’s start time.
+4. Choose **Export** and drag either end of the filmstrip to keep just the steps you want. Select **Create video**, check the result and choose **Download video**. A recent desktop Chrome or Edge works best for video export.
 
 [![Select a step, resize the yellow box and draw around the Stamp switch. The phone preview updates as you drag.](assets/editor.gif)](https://eeehaule.github.io/StepLoupe/?lang=en)
 
@@ -37,7 +37,7 @@ For this recording, we checked whether the center of each control appeared in th
 
 The ZIP includes the offline editor, the comparison, and English and Chinese walkthroughs. Each walkthrough includes the source recording, nine manually adjusted steps, subtitles and a 21-second vertical video made with StepLoupe. The pointer is highlighted and some waits are shortened.
 
-Extract the ZIP, open `StepLoupe.html` and use **Open video** to select `EN/StepLoupe-tour-source.mp4`. Choose **Project → Open saved project** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
+Extract the ZIP, open `StepLoupe.html` and use **Open my video** to select `EN/StepLoupe-tour-source.mp4`. Choose **Project → Open saved project** and select `EN/StepLoupe-tour.json`. Try changing the zoom on step four. Compare your result with `EN/StepLoupe-tour.mp4`.
 
 ## Controls
 

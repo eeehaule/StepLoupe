@@ -1,4 +1,6 @@
 import { t, currentLanguage } from './i18n.mjs';
+import { icon } from './icons.mjs';
+import { trimTimeline } from './trim.mjs';
 import {
   $,
   button,
@@ -16,7 +18,15 @@ import {
   identity,
   ask,
 } from './ui.mjs';
-import { timecode, round, parseTime, restoreProject, subtitles, makeProject } from './model.mjs';
+import {
+  timecode,
+  round,
+  parseTime,
+  restoreProject,
+  subtitles,
+  makeProject,
+  activeIndex,
+} from './model.mjs';
 import { makeRenderer } from './render.mjs';
 import { reviewFocus } from './review.mjs';
 import { analyze, bitRate, encode, fail } from './media.mjs';
@@ -337,10 +347,11 @@ export function exportDialog(app) {
   };
   const start = createTime('start', p.start),
     end = createTime('end', p.end);
-  content.append(fields);
-  const row = element('div', 'line');
-  const duration = element('b', 'clock');
+  const row = element('div', 'line rangeBar');
+  const duration = element('b', 'clock', { id: 'trimSummary' });
+  duration.setAttribute('role', 'status');
   row.append(
+    element('strong', '', { textContent: t('trim') }),
     duration,
     button(t('whole'), null, 'mini', () => {
       start.value = '0';
@@ -348,8 +359,10 @@ export function exportDialog(app) {
       refresh();
     })
   );
-  content.append(row);
-  panelNote(content, 'rangeHelp');
+  const trim = trimTimeline(app, [start, end], refresh);
+  content.append(row, trim.rail, fields);
+  trim.paint();
+  panelNote(content, 'rangeHint');
   const withAudio = element('label', 'line');
   const sound = element('input', '', {
     type: 'checkbox',
@@ -358,6 +371,10 @@ export function exportDialog(app) {
     checked: meta.hasAudio,
   });
   withAudio.append(sound, document.createTextNode(t(meta.hasAudio ? 'audio' : 'silent')));
+  if (!meta.hasAudio) {
+    sound.hidden = true;
+    withAudio.prepend(element('i', '', { innerHTML: icon('mute') }));
+  }
   content.append(withAudio);
   const warnPanel = element('p', 'warning', { role: 'alert' });
   content.append(warnPanel);
@@ -385,7 +402,13 @@ export function exportDialog(app) {
       a >= 0 &&
       b <= meta.duration + 0.001;
     confirm.disabled = !valid;
-    duration.textContent = valid ? timecode(b - a, true) : '—';
+    trim.update(a, b, valid);
+    duration.textContent = '—';
+    if (valid) {
+      const count = Math.max(1, p.cues.findLastIndex((c) => c.t < b) - activeIndex(p.cues, a) + 1);
+      const steps = count === 1 ? t('stepCountOne') : t('stepCountMany').replace('{n}', count);
+      duration.textContent = timecode(b - a, true) + ' · ' + steps;
+    }
     const heavy = ((b - a) * bitRate(Number(size.value))) / 8 > 230e6;
     warnPanel.hidden = valid && !heavy;
     warnPanel.textContent = valid ? t('heavy') : t('rangeInvalid');
